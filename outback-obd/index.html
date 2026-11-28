@@ -390,9 +390,10 @@ const fmtT=c=>disp('ect',c),fmtS=k=>disp('spd',k);
 /* record one sample of everything, integrate the trip */
 let mpgE=null;
 function record(now=Date.now(),quiet){
- if(cur.maf!=null&&cur.spd!=null&&cur.spd>5){const lph=cur.maf/14.7*3600/745,inst=Math.min(42.5,cur.spd/lph*cfg.cal/100);mpgE=mpgE==null?inst:mpgE*.75+inst*.25;push('mpg',mpgE)}else{delete cur.mpg;mpgE=null}
+ const fuelCut=cur.fsys===4&&(cur.tps==null||cur.tps<2);
+ if(cur.maf!=null&&cur.spd!=null&&cur.spd>5){const lph=cur.maf/14.7*3600/745,inst=fuelCut?42.5:Math.min(42.5,cur.spd/lph*cfg.cal/100);mpgE=mpgE==null?inst:mpgE*.75+inst*.25;push('mpg',mpgE)}else{delete cur.mpg;mpgE=null}
  if(!trip.t0)trip.t0=now;
- if(trip.last){const dt=Math.min(5,(now-trip.last)/1000);if(cur.spd!=null)trip.km+=cur.spd*dt/3600;if(cur.maf!=null)trip.fuelL+=cur.maf/14.7/745*dt*100/cfg.cal}
+ if(trip.last){const dt=Math.min(5,(now-trip.last)/1000);if(cur.spd!=null)trip.km+=cur.spd*dt/3600;if(cur.maf!=null&&!fuelCut)trip.fuelL+=cur.maf/14.7/745*dt*100/cfg.cal}
  trip.last=now;if(cur.ect!=null)trip.maxEct=Math.max(trip.maxEct??-99,cur.ect);trip.maxRpm=Math.max(trip.maxRpm,cur.rpm||0);trip.topSpd=Math.max(trip.topSpd,cur.spd||0);
  rows.push({t:now,...cur});if(rows.length>7200)rows.shift();
  z060(now);if(!quiet)render()}
@@ -456,9 +457,9 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
    const ad=avg(sc.map(r=>r.o2b)),low=sc.filter(r=>r.o2b<.45).length/sc.length,st=ad>=.55&&low<.2?'ok':ad>=.45&&low<.35?'warn':'bad';
    add('Catalytic converter (P0420 helper)',st,`Rear O2 avg ${ad.toFixed(2)} V · low ${Math.round(low*100)}% of the time`,st==='ok'?'At steady cruise the rear sensor stays high and steady, so the converter is storing oxygen. Your car’s front sensor is a wideband A/F type, so the app judges the converter from the rear sensor.':'At steady cruise the rear sensor drops low too often, a sign the converter is getting weak. Rule out an exhaust leak and a lazy rear sensor first.',tipCat)}}}
  // front wideband A/F sensor
- if(c('lam')){const cl=warm.filter(r=>r.lam!=null&&(r.fsys==null||r.fsys===2)&&r.spd>=30);
+ if(c('lam')){const cl=warm.filter(r=>r.lam!=null&&r.lam<1.3&&(r.fsys==null||r.fsys===2)&&r.spd>=30&&(r.tps==null||r.tps>=tMin+2));
   if(cl.length<15)add('Front A/F sensor','na','Needs warm cruising','');
-  else{const a=avg(cl.map(r=>r.lam)),ok=a>=.97&&a<=1.03;add('Front A/F sensor',ok?'ok':'warn',`λ ${a.toFixed(3)} at cruise`,ok?'Holding the mixture right at the ideal 1.00, as it should in closed loop.':a<.97?'Reading rich at cruise. Check for a leaky injector or a sensor that’s aging.':'Reading lean at cruise. Look for vacuum or exhaust leaks ahead of the sensor.')}}
+  else{const so=cl.map(r=>r.lam).sort((x,y)=>x-y),a=so[so.length>>1],ok=a>=.97&&a<=1.03;add('Front A/F sensor',ok?'ok':'warn',`λ ${a.toFixed(3)} at cruise`,ok?'Holding the mixture right at the ideal 1.00, as it should in closed loop.':a<.97?'Reading rich at cruise. Check for a leaky injector or a sensor that’s aging.':'Reading lean at cruise. Look for vacuum or exhaust leaks ahead of the sensor.')}}
  // front O2 activity
  if(c('o2')){const cl=warm.filter(r=>r.o2!=null).slice(-120);
   if(cl.length<15)add('Front O2 sensor','na','Needs warm running','');
@@ -467,7 +468,9 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
  // charging
  if(c('volt')){const run=rows.filter(r=>r.volt!=null&&r.rpm>500).map(r=>r.volt),v=avg(run);
   if(v==null){const r=cur.volt;add('Battery & charging',r<12.2?'warn':'ok',`${r.toFixed(1)} V (engine off)`,r<12.2?'Battery is low. Charge or test it.':'Battery charge looks fine. Start the engine to check charging.')}
-  else add('Battery & charging',v<12.8||v>15.2?'bad':v<13.3||v>14.8?'warn':'ok',`${v.toFixed(1)} V running`,v<13.3?'Alternator isn’t charging enough: check the drive belt, connections and alternator.':v>14.8?'Charging voltage is high: possible voltage regulator fault.':'Alternator is charging normally (13.4–14.7 V).')}
+  else{const iv=rows.filter(r=>r.volt!=null&&r.rpm>500&&r.rpm<1000&&(r.spd??0)<2).map(r=>r.volt),imin=iv.length>=5?Math.min(...iv):null,idleLow=imin!=null&&imin<12.9&&v>=13.3;
+  add('Battery & charging',v<12.8||v>15.2?'bad':v<13.3||v>14.8||idleLow?'warn':'ok',`${v.toFixed(1)} V running${imin!=null?` · idle low ${imin.toFixed(1)} V`:''}`,
+   v<13.3?'Alternator isn’t charging enough: check the drive belt, connections and alternator.':v>14.8?'Charging voltage is high: possible voltage regulator fault.':idleLow?'Charging is fine while driving, but voltage sags at idle (below 12.9 V), usually when the radiator fan or lights load the system at a low idle. Check the alternator belt tension; a low idle makes it worse.':'Alternator is charging normally (13.4–14.7 V), including at idle.')}}
  // idle: only settled idle (3 samples in a row), judged by typical rpm and dips
  const isI=r=>r&&r.ect>=80&&(r.spd??0)<1&&(r.tps==null||r.tps<=tMin+2)&&r.rpm>300&&r.rpm<1200,ir=[];
  for(let i=2;i<rows.length;i++)if(isI(rows[i])&&isI(rows[i-1])&&isI(rows[i-2]))ir.push(rows[i].rpm);
@@ -543,12 +546,13 @@ let wl=null,driveOn=false;async function wake(){const want=(driveOn||cfg.awake&&
 document.addEventListener('visibilitychange',wake);
 let rq=0,lastH=0,tileSig='',tref={};
 function render(){checkAlerts();if(!rq)rq=requestAnimationFrame(draw)}
+let lowSince=0;function lowV(){const low=cur.rpm>500&&cur.volt!=null&&cur.volt<cfg.voltLow&&source!=='log';if(!low){lowSince=0;return false}if(!lowSince)lowSince=Date.now();return Date.now()-lowSince>20000}
 function checkAlerts(){const al=$('#alert'),c=cur.ect,e=fmtT(c);
  const crit=c!=null&&c>=cfg.coolC;if(crit&&!lastCrit)buzz();lastCrit=crit;
  let cls='alert',msg='';
  if(crit){cls='alert on bad';msg=`Coolant at ${e.t}${e.u}: overheating. Pull over safely, shut the engine off and let it cool. Don’t open the radiator cap while it’s hot.`}
  else if(c!=null&&c>=cfg.coolW){cls='alert on warn';msg=`Coolant at ${e.t}${e.u}: running warm. Keep an eye on it.`}
- else if(cur.rpm>500&&cur.volt!=null&&cur.volt<cfg.voltLow&&source!=='log'){cls='alert on warn';msg=`Charging voltage is ${cur.volt.toFixed(1)} V with the engine running. The alternator may not be charging.`}
+ else if(lowV()){cls='alert on warn';msg=`Charging voltage is ${cur.volt.toFixed(1)} V with the engine running. The alternator may not be charging.`}
  if(al.className!==cls)al.className=cls;if($('#alertT').textContent!==msg)$('#alertT').textContent=msg}
 function drawDrive(){const S=fmtS(cur.spd),C=fmtT(cur.ect),M=disp('mpg',cur.mpg),st=cur.ect==null?'':cur.ect>=cfg.coolC?'bad':cur.ect>=cfg.coolW?'warn':'';
  $('#dvS').textContent=S.t;$('#dvSu').textContent=S.u;$('#dvR').textContent=cur.rpm==null?'—':Math.round(cur.rpm);$('#dvC').textContent=C.t;$('#dvCu').textContent=C.u;
@@ -663,7 +667,7 @@ async function connect(kind,auto){if(connecting)return;connecting=true;
 async function poll(){const keys=Object.keys(P).filter(k=>P[k].pid&&link.sup.has(P[k].pid)),fastK=['rpm','ect','spd','maf','load'],fast=keys.filter(k=>fastK.includes(k)),slow=keys.filter(k=>!fastK.includes(k));let i=0,n=0;
  while(link.on){const t0=performance.now(),batch=[...fast,...(cfg.fast?[]:slow.slice(i,i+3))];i=i+3>=slow.length?0:i+3;if(!batch.length)await sleep(400);
   for(const k of batch){if(!link.on)return;const p=P[k],b=bytes(await send('01'+p.pid),'41'+p.pid,p.n||1);if(b){if(k==='fsys')cur.fsys=b[0];else push(k,p.f(...b))}}
-  if(n++%10===0){const v=parseFloat(await send('ATRV'));if(v)push('volt',v)}record();const el=performance.now()-t0;if(el<120)await sleep(120-el)}}
+  if(n++%1===0){const v=parseFloat(await send('ATRV'));if(v)push('volt',v)}record();const el=performance.now()-t0;if(el<120)await sleep(120-el)}}
 try{navigator.usb?.addEventListener('connect',e=>{if((usbWanted||autoOK())&&e.device.vendorId===0x0403&&(source==='none'))setTimeout(()=>connect('usb',true),700)})}catch(e){}
 const MONS=['Catalyst','Heated catalyst','EVAP','Secondary air','A/C refrigerant','O2 sensor','O2 heater','EGR'];
 async function readMon(){if(source==='demo'){renderHealth();return}const b=bytes(await send('0101'),'4101',4);if(!b)return;
