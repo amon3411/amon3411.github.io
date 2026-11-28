@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bend Tree &amp; BLM Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#8a1f2b;--ink:#1d1d1b;--card:#fffdf8;--muted:#6b6660}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:15px/1.4 Inter,system-ui,sans-serif;color:var(--ink)}
+  #map{position:absolute;inset:0}
+  header{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1000;
+    background:var(--red);color:#fff;padding:8px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);
+    font:600 17px Fraunces,Georgia,serif;white-space:nowrap}
+  .sheet{position:absolute;z-index:1000;left:12px;bottom:12px;width:300px;max-height:calc(100% - 80px);
+    background:var(--card);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--red);color:#fff;cursor:pointer}
+  .sheet-head h2{margin:0;font:600 17px Fraunces,Georgia,serif}
+  .chev{transition:transform .2s;font-size:14px}
+  .sheet.closed .chev{transform:rotate(180deg)}
+  .sheet.closed .body{display:none}
+  .body{overflow-y:auto;padding:10px 12px 14px}
+  .sec{font-size:12px;font-weight:600;color:var(--muted);margin:10px 2px 6px}
+  .tree{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid #e8e2d8;background:#fff;
+    border-radius:12px;padding:9px 10px;margin-bottom:7px;cursor:pointer;font:inherit;color:inherit;min-height:44px}
+  .tree:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+  .tree.off{opacity:.45}
+  .sw{width:22px;height:22px;border-radius:6px;flex:none;border:2px dashed;margin-top:1px}
+  .tree b{display:block;font-size:14px}
+  .tree span.where{font-size:12px;color:var(--muted)}
+  .tree .tags{font-size:11.5px;margin-top:3px}
+  .pro{color:#2e7d32}.con{color:#b23a3a}
+  .land{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:13px;padding:0 2px}
+  .land div{display:flex;align-items:center;gap:7px}
+  .box{width:16px;height:12px;border:1px solid #777;flex:none}
+  .ctl{display:flex;gap:8px;margin-top:12px}
+  .ctl button{flex:1;min-height:44px;border-radius:10px;border:1px solid #d8d0c4;background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+  .ctl button.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .op{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}
+  .op input{flex:1;accent-color:var(--red)}
+  .note{font-size:11px;color:var(--muted);margin-top:10px}
+  .gps{position:absolute;z-index:1000;right:12px;top:110px;display:flex;align-items:center;gap:8px;min-height:44px;
+    padding:8px 14px;border-radius:999px;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 13px Inter,sans-serif;cursor:pointer;max-width:60vw}
+  .gps .dot{width:12px;height:12px;border-radius:50%;background:#999;flex:none}
+  .gps.ok .dot{background:#1976d2;box-shadow:0 0 0 4px #1976d233}
+  .gps.wait .dot{background:#f9a825}
+  .gps.err .dot{background:#d32f2f}
+  .modal{position:fixed;inset:0;z-index:2000;background:rgba(20,10,10,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .mcard{background:var(--card);border-radius:18px;max-width:380px;width:100%;padding:22px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4);text-align:left}
+  .mpin{width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:24px;margin-bottom:10px}
+  .mcard h2{margin:0 0 8px;font:600 21px Fraunces,Georgia,serif}
+  #locBody{font-size:15px}#locBody ol{padding-left:20px;margin:8px 0 0}#locBody li{margin-bottom:6px}
+  .mbtns{display:flex;gap:10px;margin-top:16px}
+  .mbtns button{flex:1;min-height:46px;border-radius:12px;border:1px solid #d8d0c4;background:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+  .mbtns .primary{background:var(--red);color:#fff;border-color:var(--red)}
+  .leaflet-popup-content a{font-weight:600;color:var(--red)}
+  .leaflet-popup-content{font:14px/1.4 Inter,sans-serif}
+  .leaflet-popup-content b{font:600 16px Fraunces,Georgia,serif}
+  @media(max-width:600px){
+    header{font-size:15px;top:8px}
+    .sheet{left:8px;right:8px;bottom:8px;width:auto;max-height:55%}
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<header>🌲 Bend Christmas Tree Map</header>
+<div class="modal" id="locModal" hidden>
+  <div class="mcard" role="dialog" aria-labelledby="locTitle">
+    <div class="mpin">📍</div>
+    <h2 id="locTitle">Use your location?</h2>
+    <div id="locBody"></div>
+    <div class="mbtns"><button id="locSkip">Not now</button><button id="locAllow" class="primary">Allow location</button></div>
+  </div>
+</div>
+<button class="gps" id="gps" aria-label="Center on my location"><span class="dot"></span><span id="gpsTxt">Locate me</span></button>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-head" id="toggle"><h2>Know your tree</h2><span class="chev">▼</span></div>
+  <div class="body">
+    <div class="sec">Tap a tree to show or hide it</div>
+    <div id="trees"></div>
+    <div class="sec">Who manages the land</div>
+    <div class="land">
+      <div><span class="box" style="background:#FEE77F"></span>BLM</div>
+      <div><span class="box" style="background:#CDEBC5"></span>Forest Service</div>
+      <div><span class="box" style="background:#C7D2F0"></span>State</div>
+      <div><span class="box" style="background:#fff"></span>Private / other</div>
+    </div>
+    <div class="op"><span>Land shading</span><input id="op" type="range" min="0" max="100" value="55"></div>
+    <div class="sec">Map style</div>
+    <div class="ctl" style="margin-top:0">
+      <button data-base="roads" class="on">Roads</button>
+      <button data-base="topo">Topo</button>
+      <button data-base="sat">Satellite</button>
+    </div>
+    <label class="op"><input id="fsr" type="checkbox" checked style="flex:none;width:18px;height:18px"> Forest Service roads (zoom in)</label>
+    <div class="note">Tap anywhere on the map, or a tree zone, for driving directions there.</div>
+    <div class="note">Tree zones are approximate forest types, not surveyed data. Land layer from BLM; not a legal boundary. A permit is needed to cut a tree on Forest Service or BLM land.</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
+<script>
+{
+  const map = L.map('map', {zoomControl: false}).setView([44.05, -121.5], 9);
+  L.control.zoom({position: 'topright'}).addTo(map);
+  L.control.scale({imperial: true, metric: false, position: 'topright'}).addTo(map);
+
+  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
+  const roads = L.tileLayer(esri('World_Street_Map'), {maxZoom: 19, attribution: '© Esri'}).addTo(map);
+  const topo = L.tileLayer(esri('World_Topo_Map'), {maxZoom: 19, attribution: '© Esri'});
+  const sat = L.layerGroup([
+    L.tileLayer(esri('World_Imagery'), {maxZoom: 19, attribution: '© Esri'}),
+    L.tileLayer(esri('Reference/World_Transportation'), {maxZoom: 19}),
+    L.tileLayer(esri('Reference/World_Boundaries_and_Places'), {maxZoom: 19})
+  ]);
+  const bases = {roads, topo, sat};
+
+  // Forest Service roads (USFS public data) — shows the gravel/dirt roads you'd drive to cut a tree
+  let fsRoads = null;
+  if (L.esri) {
+    fsRoads = L.esri.dynamicMapLayer({
+      url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer',
+      opacity: 0.9, minZoom: 10, attribution: 'Roads © USFS'
+    }).addTo(map);
+  }
+  const sma = L.tileLayer('https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom: 19, maxNativeZoom: 16, opacity: 0.55, attribution: 'Land status © BLM'}).addTo(map);
+
+  L.marker([44.0582, -121.3153]).addTo(map).bindPopup('<b>Downtown Bend</b>');
+
+  const trees = [
+    {name: 'Douglas Fir', color: '#1565c0', where: 'Higher slopes west of Sisters',
+     pro: 'Soft blue-green needles, sweet scent', con: 'Weak for heavy ornaments',
+     shape: [[44.56,-121.70],[44.46,-121.58],[44.32,-121.64],[44.18,-121.72],[44.18,-121.84],[44.46,-121.86]]},
+    {name: 'White Fir', color: '#5c6bc0', where: 'Mixed with Doug fir, Santiam Pass side',
+     pro: 'Whiter needles, hint of citrus', con: 'Weak for heavy ornaments',
+     shape: [[44.50,-121.76],[44.40,-121.70],[44.26,-121.74],[44.22,-121.86],[44.42,-121.90]]},
+    {name: 'Incense Cedar', color: '#2e7d32', where: 'Camp Sherman / Metolius, Sisters',
+     pro: 'Aromatic, lasts longest, great wreaths', con: 'Less stately shape',
+     circle: [44.46, -121.63], r: 9000},
+    {name: 'Lodgepole Pine', color: '#c2185b', where: 'Sunriver, La Pine, near Mt. Bachelor',
+     pro: 'Pine scent, strong branches', con: 'Upward branches, "Charlie Brown" look',
+     shape: [[43.95,-121.66],[43.84,-121.46],[43.70,-121.40],[43.52,-121.45],[43.52,-121.78],[43.80,-121.80],[44.02,-121.78]]},
+    {name: 'Ponderosa Pine', color: '#e07b00', where: 'Shevlin Park, Tumalo, toward Sisters',
+     pro: 'Strong scent, sturdy branches', con: 'Upward branches, less classic look',
+     shape: [[44.36,-121.66],[44.34,-121.46],[44.10,-121.37],[43.92,-121.34],[43.84,-121.44],[44.00,-121.56],[44.20,-121.66]]},
+  ];
+
+  const list = document.getElementById('trees');
+  trees.forEach(t => {
+    const style = {color: t.color, weight: 2.5, fillColor: t.color, fillOpacity: 0.2, dashArray: '7 5'};
+    const popup = `<b>${t.name}</b><br><span class="pro">✓ ${t.pro}</span><br><span class="con">✗ ${t.con}</span><br><small>${t.where}</small>`;
+    t.layer = (t.circle ? L.circle(t.circle, {...style, radius: t.r}) : L.polygon(t.shape, style))
+      .bindPopup(popup).bindTooltip(t.name, {sticky: true}).addTo(map);
+
+    const b = document.createElement('button');
+    b.className = 'tree';
+    b.innerHTML = `<span class="sw" style="border-color:${t.color};background:${t.color}33"></span>
+      <span><b>${t.name}</b><span class="where">${t.where}</span>
+      <div class="tags"><span class="pro">✓ ${t.pro}</span><br><span class="con">✗ ${t.con}</span></div></span>`;
+    b.addEventListener('click', () => {
+      if (map.hasLayer(t.layer)) { map.removeLayer(t.layer); b.classList.add('off'); }
+      else { t.layer.addTo(map); b.classList.remove('off'); map.fitBounds(t.layer.getBounds(), {padding: [40, 40]}); }
+    });
+    list.appendChild(b);
+  });
+
+  L.polygon([[44.15,-121.20],[44.15,-120.80],[43.80,-120.80],[43.80,-121.20]],
+    {color: '#6d4c41', weight: 1, fillOpacity: 0.05, dashArray: '2 6'})
+    .bindPopup('<b>East of Bend</b><br>Mostly BLM land with juniper and sagebrush — few Christmas-tree species here.')
+    .addTo(map);
+
+  const sheet = document.getElementById('sheet');
+  document.getElementById('toggle').addEventListener('click', () => sheet.classList.toggle('closed'));
+  if (window.innerWidth < 600) sheet.classList.add('closed');
+
+  document.getElementById('op').addEventListener('input', e => sma.setOpacity(e.target.value / 100));
+
+  // Base map switching
+  const baseBtns = document.querySelectorAll('[data-base]');
+  baseBtns.forEach(b => b.addEventListener('click', () => {
+    Object.values(bases).forEach(l => map.removeLayer(l));
+    bases[b.dataset.base].addTo(map);
+    baseBtns.forEach(x => x.classList.toggle('on', x === b));
+    sma.bringToFront();
+  }));
+  document.getElementById('fsr').addEventListener('change', e => {
+    if (!fsRoads) return;
+    e.target.checked ? fsRoads.addTo(map) : map.removeLayer(fsRoads);
+  });
+
+  // Directions to any tapped point
+  const dirLink = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}&travelmode=driving`;
+  map.on('click', e => {
+    L.popup().setLatLng(e.latlng).setContent(
+      `<b>This spot</b><br>${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}` +
+      (meLL ? `<br>${(map.distance(meLL, e.latlng) / 1609.34).toFixed(1)} mi from you (straight line)` : '') +
+      `<br><a href="${dirLink(e.latlng)}" target="_blank" rel="noopener">🚗 Driving directions</a>`).openOn(map);
+  });
+  trees.forEach(t => t.layer.on('popupopen', ev => {
+    const c = t.layer.getBounds().getCenter();
+    const html = ev.popup.getContent();
+    if (!html.includes('Driving')) ev.popup.setContent(html + `<br><a href="${dirLink(c)}" target="_blank" rel="noopener">🚗 Driving directions</a>`);
+  }));
+
+  // Live GPS location
+  let meLL = null, meDot = null, meAcc = null, watchId = null, follow = true;
+  const gps = document.getElementById('gps'), gpsTxt = document.getElementById('gpsTxt');
+  const setGps = (txt, cls) => { gpsTxt.textContent = txt; gps.className = 'gps ' + (cls || ''); };
+
+  function startGps() {
+    if (!('geolocation' in navigator)) return setGps('Location not supported', 'err');
+    if (!window.isSecureContext) setGps('Open from a https link or your browser for GPS', 'err');
+    setGps('Finding you…', 'wait');
+    follow = true;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(onPos, e => { onErr(e); if (e.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; showModal(window.isSecureContext ? 'blocked' : 'insecure'); } },{enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
+  }
+  function onPos(p) {
+    const {latitude, longitude, accuracy, speed} = p.coords;
+    meLL = L.latLng(latitude, longitude);
+    if (!meDot) {
+      meAcc = L.circle(meLL, {radius: accuracy, color: '#1976d2', weight: 1, fillOpacity: 0.12, interactive: false}).addTo(map);
+      meDot = L.circleMarker(meLL, {radius: 9, color: '#fff', weight: 3, fillColor: '#1976d2', fillOpacity: 1}).addTo(map).bindPopup('You are here');
+    } else { meDot.setLatLng(meLL); meAcc.setLatLng(meLL).setRadius(accuracy); }
+    if (follow) map.setView(meLL, Math.max(map.getZoom(), 14));
+    const mph = speed != null && speed > 0.5 ? ` · ${Math.round(speed * 2.237)} mph` : '';
+    setGps(`±${Math.round(accuracy * 3.281)} ft${mph}`, accuracy > 500 ? 'wait' : 'ok');
+  }
+  function onErr(e) {
+    const msg = {1: 'Location blocked — allow it in browser settings', 2: 'No GPS signal yet', 3: 'GPS timed out — tap to retry'}[e.code] || 'Location error';
+    setGps(msg, 'err');
+  }
+  map.on('dragstart', () => { follow = false; });
+
+  // Location permission popup — the browser only shows its own prompt after a tap
+  const modal = document.getElementById('locModal'), mBody = document.getElementById('locBody'),
+        mAllow = document.getElementById('locAllow'), mSkip = document.getElementById('locSkip');
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const blockedHelp = isIOS
+    ? '<ol><li>Open the iPhone <b>Settings</b> app → <b>Privacy &amp; Security</b> → <b>Location Services</b> → make sure it’s on, and set <b>Safari Websites</b> to <b>While Using</b>.</li><li>In Safari, tap <b>aA</b> in the address bar → <b>Website Settings</b> → <b>Location: Allow</b>.</li><li>Reload this page.</li></ol>'
+    : '<ol><li>Tap the <b>ⓘ / lock icon</b> left of the address bar → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li><li>Make sure phone Location is on (swipe down → Location).</li><li>Reload this page.</li></ol>';
+  const insecureHelp = 'Your browser only shares GPS with pages opened from a secure (https) address. A file opened from Downloads or a file viewer is often blocked. Open the file in <b>Chrome</b> or <b>Safari</b> directly. If it’s still blocked, the page needs to be hosted online at an https link.';
+  function showModal(mode) {
+    mAllow.style.display = mode === 'ask' ? '' : 'none';
+    mSkip.textContent = mode === 'ask' ? 'Not now' : 'Close';
+    mBody.innerHTML = mode === 'ask'
+      ? 'Show your live position on the map so you can see which tree zone and land you’re in? Your browser will ask next — tap <b>Allow</b>.'
+      : mode === 'insecure' ? insecureHelp
+      : '<b>Location is blocked for this page.</b> A page can’t re-ask once it’s blocked, so turn it back on:' + blockedHelp;
+    modal.hidden = false;
+  }
+  mSkip.addEventListener('click', () => { modal.hidden = true; });
+  mAllow.addEventListener('click', () => {
+    modal.hidden = true;
+    setGps('Waiting for permission…', 'wait');
+    navigator.geolocation.getCurrentPosition(p => { onPos(p); startGps(); },
+      e => { onErr(e); if (e.code === 1) showModal(window.isSecureContext ? 'blocked' : 'insecure'); },
+      {enableHighAccuracy: true, timeout: 20000});
+  });
+
+  async function checkPermission() {
+    if (!('geolocation' in navigator)) return setGps('Location not supported', 'err');
+    let state = 'prompt';
+    try { state = (await navigator.permissions.query({name: 'geolocation'})).state; } catch (_) {}
+    if (state === 'granted') return startGps();
+    if (state === 'denied') { setGps('Location blocked — tap for help', 'err'); return showModal(window.isSecureContext ? 'blocked' : 'insecure'); }
+    setGps('Tap to turn on location');
+    showModal('ask');
+  }
+  gps.addEventListener('click', () => watchId !== null && meLL ? (follow = true, map.setView(meLL, Math.max(map.getZoom(), 14))) : checkPermission());
+  checkPermission();
+}
+</script>
+</body>
+</html>
