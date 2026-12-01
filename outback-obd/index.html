@@ -145,6 +145,7 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
 .hbars .ln{position:absolute;left:0;right:0;border-top:1px dashed var(--bad);opacity:.7}.hbars .ln span{position:absolute;right:0;top:-17px;font-size:11px;color:var(--mute);background:var(--card);padding:0 4px}
 .drv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}.drv:last-child{border-bottom:0}
 .drv b{font-weight:600}.drv .r{text-align:right;font-variant-numeric:tabular-nums}.drv .small{grid-column:1/-1}
+.drv.clk{cursor:pointer}.drv.clk:active{opacity:.7}.hdh{display:flex;justify-content:space-between;align-items:center;gap:8px}.hdh h3{margin:0}.hdh2{margin:12px 0 4px;font-weight:700;font-size:13px}.drv2{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.sp{margin:8px 0}.sp svg{display:block;width:100%;height:64px;background:var(--soft);border-radius:8px;margin-top:4px}
 .dashbar{display:flex;justify-content:flex-end;margin:-4px 0 10px}
 #drive{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #drive[hidden]{display:none}
@@ -295,7 +296,7 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
    <div class="card sec"><div class="hd"><div><h2>0–60 mph timer</h2><div class="sub">Arm it, come to a stop, then accelerate. Accuracy is about ±1 s on older cars, which answer slowly.</div></div><button id="b060" class="pri">Arm</button></div>
     <div class="row" style="align-items:baseline;gap:18px"><span class="big num" id="t060">—</span><span class="small" id="s060">Not armed</span></div></div>
    <div class="card sec"><div class="hd"><div><h2>Drive history</h2><div class="sub">Each live drive is saved automatically, so you can spot trends over days. Kept in this browser.</div></div><button id="bHistClr">Clear history</button></div>
-    <div id="hist"></div></div>
+    <div id="hist"></div><div class="card sec" id="hdet" hidden></div></div>
    <div class="card sec"><div class="hd"><div><h2>Data log</h2><div class="sub" id="logSub">0 samples recorded</div></div>
      <div class="row"><button id="bSave">Save CSV</button><button id="bCopy">Copy CSV</button></div></div>
     <p class="small" style="margin:0">Every reading is recorded while connected (last 2 hours kept). Share the CSV with a shop, or import it again later.</p></div>
@@ -411,9 +412,11 @@ function record(now=Date.now(),quiet){
  const fuelCut=cur.fsys===4&&(cur.tps==null||cur.tps<2);
  if(cur.maf!=null&&cur.spd!=null&&cur.spd>5){const lph=cur.maf/14.7*3600/745,inst=fuelCut?42.5:Math.min(42.5,cur.spd/lph*cfg.cal/100);mpgE=mpgE==null?inst:mpgE*.75+inst*.25;push('mpg',mpgE)}else{delete cur.mpg;mpgE=null}
  if(!trip.t0)trip.t0=now;
+ const gap=!!trip.last&&now-trip.last>15000;if(gap){trip.gaps=(trip.gaps||0)+1;trip.gapMax=Math.max(trip.gapMax||0,(now-trip.last)/1000)}
  if(trip.last){const dt=Math.min(5,(now-trip.last)/1000);if(cur.spd!=null)trip.km+=cur.spd*dt/3600;if(cur.maf!=null&&!fuelCut)trip.fuelL+=cur.maf/14.7/745*dt*100/cfg.cal}
  trip.last=now;if(cur.ect!=null)trip.maxEct=Math.max(trip.maxEct??-99,cur.ect);trip.maxRpm=Math.max(trip.maxRpm,cur.rpm||0);trip.topSpd=Math.max(trip.topSpd,cur.spd||0);
  rows.push({t:now,...cur});if(rows.length>7200)rows.shift();
+ if(trip.t0!==pendId){flushAuto();pendId=trip.t0}pendS.push([now,gap?1:0,...AF.map(k=>cur[k]??null)]);
  z060(now);if(!quiet)render()}
 
 /* ---------- dials ---------- */
@@ -496,7 +499,10 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
   add('Idle quality',onSpec&&!dips?'ok':'warn',`${Math.round(med)} rpm typical${mn<600?` · dips to ${Math.round(mn)}`:''}`,
    !onSpec?'Typical idle is off the ~700 rpm spec. Clean the throttle body and IAC valve, then do an idle relearn.':dips?'Idle sags below 600 rpm fairly often. A dirty throttle body or idle air control valve is the usual cause, and cleaning it is cheap.':mn<600?'Idle sits on the ~700 rpm spec with an occasional brief dip, usually when the radiator fan or another electrical load kicks in.':'Smooth idle near the 700 rpm spec.',tipIdle)}
  else add('Idle quality','na','Needs warm idle','Let it idle warm in Park for a minute.',tipIdle);
- if(c('adv')&&idle.length>=10){const a=avg(idle.filter(r=>r.adv!=null).map(r=>r.adv));if(a!=null)add('Timing at idle',a>=0&&a<=20?'ok':'warn',`${a.toFixed(1)}° BTDC`,'Subaru spec is about 10° (±10°) at 700 rpm. On this engine timing isn’t adjustable, but way off spec suggests a skipped timing belt or bad crank/cam sensor.')}
+ if(c('adv')&&idle.length>=10){const a=avg(idle.filter(r=>r.adv!=null).map(r=>r.adv));if(a!=null)add('Timing at idle',a>=0&&a<=15?'ok':'warn',`${a.toFixed(1)}° BTDC${a>15&&a<=20?' · upper edge of spec':''}`,'Subaru spec is about 10° (±10°) at 700 rpm. On this engine timing isn’t adjustable, but way off spec suggests a skipped timing belt or bad crank/cam sensor.')}
+ const richI=idle.filter(r=>r.stft1!=null);
+ if(richI.length>=10){const m=medOf(richI.map(r=>r.stft1)),lean=richI.filter(r=>r.lam!=null&&r.lam<0.9).length,rich=Math.abs(m)>10||lean>=3;
+  add('Idle fuel mixture',rich?'warn':'ok',`Trim ${m>0?'+':''}${m.toFixed(1)}%${lean?` · ${lean} rich dips`:''}`,rich?'Idle is running rich or swinging: the ECU is pulling fuel to compensate. Check the EVAP purge valve (stuck open), leaking injectors, and the MAF (spray-clean, then recheck at idle).':'Idle fuel trim is steady and the A/F sensor stays near stoichiometric at idle.')}
  if(cur.fsys!=null&&cur.ect>=80)add('Fuel control loop',cur.fsys===2?'ok':cur.fsys===4?'ok':'warn',FSYS[cur.fsys]||'Unknown',cur.fsys===2||cur.fsys===4?'The ECU is using the O2 sensors to fine-tune fuel, as it should once warm.':'Warm but not in closed loop: check the O2 sensors and coolant temp sensor.');
  if(mon){const inc=mon.list.filter(m=>m.s==='inc');add('Emissions readiness',inc.length?'warn':'ok',inc.length?`${inc.length} not ready`:'All ready',inc.length?'Not ready: '+inc.map(m=>m.n).join(', ')+'. A mix of city and highway driving over a few days sets them.':'Ready for an emissions test.')}
  return out}
@@ -787,7 +793,7 @@ $('#set').addEventListener('change',e=>{const el=e.target,k=el.dataset.c;if(!k)r
 $('#cTiles').onclick=e=>{const b=e.target.closest('[data-tile]');if(!b)return;const k=b.dataset.tile;cfg.hide=cfg.hide.includes(k)?cfg.hide.filter(x=>x!==k):[...cfg.hide,k];saveCfg();fillCfg();render()};
 function twoStep(btn,label,fn){let armed=false,t;btn.onclick=()=>{if(!armed){armed=true;btn.textContent='Tap again to confirm';btn.classList.add('pri');t=setTimeout(()=>{armed=false;btn.textContent=label;btn.classList.remove('pri')},3000)}else{clearTimeout(t);armed=false;btn.textContent='Done ✓';btn.classList.remove('pri');fn();setTimeout(()=>btn.textContent=label,1500)}}}
 twoStep($('#cReset'),'Reset settings',()=>{cfg={...CFG0};saveCfg();imperial=true;store.set('obd-units','imperial');unitsLbl();setSkin('studio');wake();renderCodes()});
-twoStep($('#bHistClr'),'Clear history',()=>{drives=[];store.set('obd-drives','[]');renderHistory()});
+twoStep($('#bHistClr'),'Clear history',()=>{drives=[];store.set('obd-drives','[]');clearSamples();renderHistory()});
 twoStep($('#cClearM'),'Clear service history',()=>{mlog={};store.set('obd-maint','{}');renderMaint()});
 const closeSet=()=>{$('#set').classList.remove('on');$('#bSet').focus()};
 $('#bSet').onclick=()=>{renderSet();$('#set').classList.add('on');$('#bSetX').focus()};$('#bSetX').onclick=closeSet;
@@ -805,12 +811,57 @@ $('#bSave').onclick=async()=>{if(!rows.length){note('Nothing recorded yet.');ret
 $('#bCopy').onclick=()=>{if(!rows.length){note('Nothing recorded yet.');return}navigator.clipboard.writeText(csv()).then(()=>{$('#bCopy').textContent='Copied';setTimeout(()=>$('#bCopy').textContent='Copy CSV',1500)},()=>note('Copy was blocked by the browser.'))};
 
 /* ---------- drive history ---------- */
+const AF=['rpm','ect','spd','load','tps','maf','map','iat','adv','stft1','ltft1','lam','o2b','volt','fsys','mpg'];
+let pendS=[],pendId=null,dbP=null;
+function dbOpen(){return dbP??=new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('no idb'));const r=indexedDB.open('outback-obd',1);r.onupgradeneeded=()=>{r.result.createObjectStore('chunks',{keyPath:'k'}).createIndex('d','d')};r.onsuccess=()=>res(r.result);r.onerror=()=>{dbP=null;rej(r.error)}})}
+function flushAuto(){if(!pendS.length||pendId==null)return;const s=pendS,id=pendId;pendS=[];dbOpen().then(db=>db.transaction('chunks','readwrite').objectStore('chunks').put({k:id+'|'+Date.now()+'|'+Math.random().toString(36).slice(2,6),d:id,f:['t','gap',...AF],s})).catch(()=>{})}
+function loadSamples(id){return dbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction('chunks').objectStore('chunks').index('d').getAll(id);q.onsuccess=()=>{const cs=q.result.sort((a,b)=>a.k<b.k?-1:1);res({f:cs[0]?.f||[],s:cs.flatMap(c=>c.s)})};q.onerror=()=>rej(q.error)}))}
+function pruneSamples(){dbOpen().then(db=>{const keep=new Set(drives.map(d=>d.id)),q=db.transaction('chunks','readwrite').objectStore('chunks').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return;if(!keep.has(c.value.d))c.delete();c.continue()}}).catch(()=>{})}
+function clearSamples(){dbOpen().then(db=>db.transaction('chunks','readwrite').objectStore('chunks').clear()).catch(()=>{})}
+function medOf(a){const v=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);return v.length?v[v.length>>1]:null}
+function spark(pts,lbl,unit,col){const vs=pts.filter(p=>p[1]!=null&&isFinite(p[1]));if(vs.length<2)return`<div class="small"><b>${lbl}</b> · no data</div>`;
+ const step=Math.ceil(vs.length/500),ds=vs.filter((_,i)=>i%step===0),W=320,H=64,t0=ds[0][0],tt=(ds.at(-1)[0]-t0)||1,lo=Math.min(...ds.map(p=>p[1])),hi=Math.max(...ds.map(p=>p[1])),rg=(hi-lo)||1;
+ const d=ds.map((p,i)=>`${i?'L':'M'}${((p[0]-t0)/tt*W).toFixed(1)} ${(H-3-(p[1]-lo)/rg*(H-6)).toFixed(1)}`).join('');
+ return`<div class="sp"><div class="small"><b>${lbl}</b> · ${lo.toFixed(1)} to ${hi.toFixed(1)} ${unit}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${lbl} over time"><path d="${d}" fill="none" style="stroke:${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>`}
+async function openDrive(id){const d=drives.find(x=>x.id===id);if(!d)return;const box=$('#hdet');box.hidden=false;box.innerHTML='<div class="small">Loading drive…</div>';
+ let S={f:[],s:[]};try{S=await loadSamples(id)}catch(e){}
+ const ix={};S.f.forEach((k,i)=>ix[k]=i);const has=S.s.length>0;
+ const series=(k,fn=v=>v)=>S.s.map(r=>[r[0],r[ix[k]]==null?null:fn(r[ix[k]])]);
+ const T=v=>imperial?v*9/5+32:v,SP=v=>imperial?v*0.621371:v;
+ const idle=S.s.filter(r=>r[ix.spd]<2&&r[ix.rpm]>300&&r[ix.rpm]<1100&&(r[ix.ect]??0)>=80);
+ const iv=k=>idle.map(r=>r[ix[k]]);
+ const trim=S.s.map(r=>[r[0],r[ix.stft1]==null?null:r[ix.stft1]+(r[ix.ltft1]??0)]);
+ const mn=a=>{const v=a.filter(x=>x!=null);return v.length?Math.min(...v):null};
+ const line=(lbl,v,u)=>v==null?'':`<div class="drv2"><span>${lbl}</span><b>${v}${u}</b></div>`;
+ const tc=d.maxEct!=null?fmtT(d.maxEct):null;
+ box.innerHTML=`<div class="hdh"><h3>${esc(fmtDay(d.id))}</h3><button id="hdClose" class="mxb">Close</button></div>
+ <div class="small">${Math.round(d.min)} min · ${esc(imperial?(d.km*0.621371).toFixed(1)+' mi':d.km.toFixed(1)+' km')} · ${esc(driveEcon(d))}</div>
+ ${line('Peak coolant',tc?esc(tc.t+tc.u):null,'')}
+ ${line('Average fuel trim',d.trim!=null?(d.trim>0?'+':'')+d.trim.toFixed(1):null,'%')}
+ ${line('Average battery',d.volt!=null?d.volt.toFixed(2):null,' V')}
+ ${line('Logging gaps',d.gaps==null?'not recorded':d.gaps?`${d.gaps} (longest ${d.gapMax}s)`:'none','')}
+ ${line('Codes',d.codes.length?esc(d.codes.join(', ')):'none','')}
+ <div class="small" style="margin:6px 0">Flags: ${esc(d.flags.length?d.flags.map(f=>f[1]).join('; '):'none')}</div>
+ ${has?`<div class="hdh2">Idle · ${idle.length} samples</div>
+  ${line('Typical rpm',medOf(iv('rpm'))!=null?Math.round(medOf(iv('rpm'))):null,' rpm')}
+  ${line('Lowest fuel trim',mn(iv('stft1'))!=null?mn(iv('stft1')).toFixed(1):null,'%')}
+  ${line('Lowest A/F',mn(iv('lam'))!=null?mn(iv('lam')).toFixed(3):null,' λ')}
+  ${line('Typical timing',medOf(iv('adv'))!=null?medOf(iv('adv')).toFixed(1):null,'° BTDC')}
+  ${line('Typical battery',medOf(iv('volt'))!=null?medOf(iv('volt')).toFixed(2):null,' V')}
+  <div class="hdh2">Over time</div>
+  ${spark(series('ect',T),'Coolant',imperial?'°F':'°C','var(--acc)')}
+  ${spark(series('rpm'),'Engine speed','rpm','var(--mute)')}
+  ${spark(series('spd',SP),'Speed',imperial?'mph':'km/h','var(--mute)')}
+  ${spark(trim,'Fuel trim (short + long)','%','var(--bad)')}`:'<div class="small">No sample log for this drive. Drives recorded before autolog have only the summary.</div>'}`;
+ $('#hdClose').onclick=()=>{box.hidden=true};
+ box.scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('#hist').addEventListener('click',e=>{const r=e.target.closest('.drv.clk');if(r)openDrive(+r.dataset.id)});
 let drives=[];try{drives=JSON.parse(store.get('obd-drives')||'[]')}catch(e){}
 let odoAdded=0;
-function saveDrive(){if(source!=='live'||!trip.t0||rows.length<30)return;
+function saveDrive(){if(source==='live'&&trip.t0)flushAuto();if(source!=='live'||!trip.t0||rows.length<30)return;
  const warm=rows.filter(r=>r.ect>=80),tr=warm.filter(r=>r.ltft1!=null).map(r=>(r.stft1??0)+r.ltft1),vr=rows.filter(r=>r.volt!=null&&r.rpm>500).map(r=>r.volt);
- const d={id:trip.t0,end:Date.now(),min:(Date.now()-trip.t0)/60000,km:trip.km,fuelL:trip.fuelL,maxEct:trip.maxEct,maxRpm:trip.maxRpm,trim:avg(tr),volt:avg(vr),codes:codes||[],flags:health().filter(h=>h.s==='warn'||h.s==='bad').map(h=>[h.s,h.t])};
- const i=drives.findIndex(x=>x.id===d.id);if(i>=0)drives[i]=d;else drives.unshift(d);drives=drives.slice(0,60);store.set('obd-drives',JSON.stringify(drives));
+ const d={id:trip.t0,end:Date.now(),min:(Date.now()-trip.t0)/60000,km:trip.km,fuelL:trip.fuelL,maxEct:trip.maxEct,maxRpm:trip.maxRpm,gaps:trip.gaps||0,gapMax:Math.round(trip.gapMax||0),trim:avg(tr),volt:avg(vr),codes:codes||[],flags:health().filter(h=>h.s==='warn'||h.s==='bad').map(h=>[h.s,h.t])};
+ const i=drives.findIndex(x=>x.id===d.id);if(i>=0)drives[i]=d;else drives.unshift(d);drives=drives.slice(0,60);store.set('obd-drives',JSON.stringify(drives));if(drives.length>=60)pruneSamples();
  if(cfg.autoOdo&&odo()!=null){const add=trip.km*0.621371-odoAdded;if(add>=0.1){const v=Math.round((odo()+add)*10)/10;$('#odo').value=v;store.set('obd-odo',String(v));odoAdded+=add;if(tab==='maint')renderMaint()}}
  if(tab==='trip')renderHistory()}
 setInterval(saveDrive,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveDrive()});
@@ -819,9 +870,9 @@ function driveEcon(d){if(!(d.fuelL>0.01&&d.km>0.2))return'—';return imperial?(
 function renderHistory(){const box=$('#hist');if(!drives.length){box.innerHTML='<div class="small">No drives yet. They save automatically while you’re connected to the car.</div>';return}
  const last=drives.slice(0,20).reverse(),lo=60,hi=125,pc=c=>Math.max(4,Math.min(100,(c-lo)/(hi-lo)*100)),lineAt=pc(cfg.coolC),ct=fmtT(cfg.coolC);
  const bars=last.map(d=>{const m=d.maxEct??lo,t=fmtT(m),st=m>=cfg.coolC?'bad':m>=cfg.coolW?'warn':'';return`<i class="${st}" style="height:${pc(m).toFixed(1)}%" title="${esc(fmtDay(d.id))}: peak ${esc(t.t+t.u)}"></i>`}).join('');
- box.innerHTML=`<div class="small" style="margin-bottom:6px">Peak coolant per drive (last ${last.length})</div><div class="hbars">${bars}<div class="ln" style="bottom:${lineAt.toFixed(1)}%"><span>critical ${esc(ct.t+ct.u)}</span></div></div>
+ box.innerHTML=`<div class="small" style="margin-bottom:6px">Peak coolant per drive (last ${last.length}) · tap a drive for details</div><div class="hbars">${bars}<div class="ln" style="bottom:${lineAt.toFixed(1)}%"><span>critical ${esc(ct.t+ct.u)}</span></div></div>
  <div style="margin-top:8px">${drives.slice(0,15).map(d=>{const t=d.maxEct!=null?fmtT(d.maxEct):null,dist=imperial?(d.km*0.621371).toFixed(1)+' mi':d.km.toFixed(1)+' km',bad=d.flags.filter(f=>f[0]==='bad').length,warn=d.flags.filter(f=>f[0]==='warn').length;
-  return`<div class="drv"><b>${esc(fmtDay(d.id))}</b><span class="r">${Math.round(d.min)} min · ${esc(dist)}</span><span class="small">${esc(driveEcon(d))} · peak coolant ${t?esc(t.t+t.u):'—'}${d.trim!=null?` · fuel trim ${d.trim>0?'+':''}${d.trim.toFixed(1)}%`:''}${d.codes.length?' · codes '+esc(d.codes.join(', ')):''}</span>${bad||warn?`<span class="small" style="color:${bad?'var(--bad)':'#b07a00'}">${esc(d.flags.map(f=>f[1]).join(', '))}</span>`:''}</div>`}).join('')}</div>`}
+  return`<div class="drv clk" data-id="${d.id}"><b>${esc(fmtDay(d.id))}</b><span class="r">${Math.round(d.min)} min · ${esc(dist)}</span><span class="small">${esc(driveEcon(d))} · peak coolant ${t?esc(t.t+t.u):'—'}${d.trim!=null?` · fuel trim ${d.trim>0?'+':''}${d.trim.toFixed(1)}%`:''}${d.codes.length?' · codes '+esc(d.codes.join(', ')):''}</span>${bad||warn?`<span class="small" style="color:${bad?'var(--bad)':'#b07a00'}">${esc(d.flags.map(f=>f[1]).join(', '))}</span>`:''}</div>`}).join('')}</div>`}
 
 /* ---------- report for Claude ---------- */
 function report(){const L=[],sn=snap();
