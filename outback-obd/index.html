@@ -488,7 +488,7 @@ const tipCat='P0420 is so common on Subarus that owners call it “the Subaru co
 const tipIdle='Spray throttle body cleaner on the throttle plate and IAC passages (engine off), reconnect, then let it idle 10 minutes with all accessories off so the ECU relearns idle.';
 
 /* ---------- maintenance ---------- */
-const MAINT=[['oil','Oil & filter',5000],['air','Engine air filter',30000],['plugs','Spark plugs',30000],['pcv','PCV valve',30000],['fuelf','Fuel filter',30000],['cool','Coolant (+ conditioner)',30000],['atf','Transmission fluid (4EAT)',30000],['diff','Front & rear diff oil',30000],['brake','Brake fluid',30000],['tires','Tire rotation',7500],['belt','Timing belt, idlers & water pump',105000]];
+const MAINT=[['oil','Oil & filter (3,750 if severe)',7500],['air','Engine air filter',37500],['plugs','Spark plugs',37500],['pcv','PCV valve',30000],['fuelf','Fuel filter',37500],['cool','Coolant (50/50 Subaru mix, 7.1–7.2 qt)',37500],['atf','ATF (Dexron II/III, 9.8 qt)',37500],['diff','Front & rear diff oil',37500],['brake','Brake fluid',37500],['tires','Tire rotation',7500],['belt','Camshaft belt, idlers & water pump (inspect 105k)',120000]];
 let mlog={};try{mlog=JSON.parse(store.get('obd-maint')||'{}')}catch(e){}
 const odo=()=>parseFloat($('#odo').value)||null;
 function maintState(){return MAINT.map(([id,n,def])=>{const e=mlog[id]||{},iv=e.iv||def,last=e.last??null,o=odo(),left=o!=null&&last!=null?last+iv-o:null;
@@ -508,7 +508,8 @@ const TIPS=[
  ['Hunt vacuum leaks','PCV valve and hoses get brittle with age. If trims are lean at idle but fine at speed, spray-test hoses while watching short-term trim jump.','Watches: fuel trims'],
  ['Cooling system refresh','New radiator, thermostat, Subaru coolant conditioner, then a careful air bleed. Overheating is what kills EJ25 head gaskets.','Watches: coolant peak & stability'],
  ['Keep tires matched','AWD wants all four tires the same size, brand and wear. Mismatched tires make the center clutch bind and wear the drivetrain.','Not visible to OBD'],
- ['Drain-and-fill the 4EAT','Fresh ATF in small steps (not a power flush) helps shift quality on high-mileage automatics.','Not visible to generic OBD'],
+ ['Drain-and-fill the 4EAT','Use Dexron II or Dexron III ATF (about 9.8 qt, per the owner’s manual). Fresh fluid in small steps, not a power flush, helps shift quality on high-mileage automatics.','Not visible to generic OBD'],
+ ['Manual specs at a glance','2.5L oil: 4.2 qt, viscosity from the manual’s temperature chart. Coolant: 50% soft water, 50% ethylene-glycol Subaru coolant (7.1 qt AT). Plugs: NGK BKR6E-11 or Champion RC10YC4. Severe use (towing, dust, heat): oil every 3,750 mi.','From the 2001 manual'],
  ['About “performance tunes”','There’s no worthwhile ECU remap for a stock 2001 naturally aspirated Outback like there is for turbo WRXs. Sensors working, no vacuum leaks and fresh ignition parts are where the real gains are.','']];
 $('#tips').innerHTML=TIPS.map(([h,p,k])=>`<div class="tip"><h3>${esc(h)}</h3><p>${esc(p)}</p>${k?`<span class="k">${esc(k)}</span>`:''}</div>`).join('');
 if(store.get('obd-notes')==='Radiator is cracked (replacement pending). Oil leak under the front of the engine.')store.set('obd-notes','Radiator recently replaced (Nov 2026). Oil leak under the front of the engine.');
