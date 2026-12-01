@@ -718,8 +718,11 @@ async function connect(kind,auto){if(connecting)return;connecting=true;
  try{stopAll();note('');mark(kind);$('#pillT').textContent=auto?'Reconnecting…':'Pick your adapter…';
   const L=kind==='usb'?await openUSB():await openBLE();Object.assign(link,L,{buf:'',wait:null,q:Promise.resolve()});
   $('#pillT').textContent='Talking to car…';
-  await send('ATZ',3000);for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT2','ATSP'+cfg.proto])await send(c);
-  link.sup=new Set();if(!supBits(await send('0100',12000),'4100',0))throw new Error('Adapter connected, but the car didn’t answer. Turn the key to ON (or start the engine) and try again.');
+  await send('ATZ',3000);for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT2'])await send(c);
+  // Try the chosen protocol; on Automatic, also try the protocols 1996–2004 Subarus use. Two passes, so a key turned on mid-try still connects.
+  const cands=String(cfg.proto)==='0'?['0','3','4','5']:[String(cfg.proto)];let ok=false;
+  for(let pass=0;pass<2&&!ok;pass++){for(const p of cands){await send('ATSP'+p);link.sup=new Set();if(supBits(await send('0100',7000),'4100',0)){ok=true;break}}if(!ok)await sleep(2000)}
+  if(!ok)throw new Error('Adapter connected, but the car didn’t answer on any protocol. Turn the key to ON (or start the engine) and tap USB again.');
   if(link.sup.has('20'))supBits(await send('0120',4000),'4120',0x20);
   link.can=/[6-9AB]$/.test(clean(await send('ATDPN')));P.lam.pid=link.sup.has('34')&&!link.sup.has('24')?'34':'24';
   reset();usbWanted=kind==='usb';if(usbWanted)store.set('obd-usb','1');setSource('live','Live · '+L.name);link.on=true;connecting=false;readMon();poll()}
