@@ -49,6 +49,11 @@ svg.i{width:18px;height:18px;flex:none}
 .wrap{display:grid;gap:16px;padding:16px max(3vw,14px) 48px;grid-template-columns:minmax(0,1fr);max-width:1400px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .view{display:none}.view.on{display:block}
+.mxg{margin:16px 2px 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.mxi{margin-bottom:8px}
+.mxl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mxb{font-size:12px;padding:6px 10px}
+.mxi p{margin:4px 0 0}
 .sec{padding:18px;margin-top:16px}.sec:first-child{margin-top:0}
 .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .hd h2{font:600 16px Inter,sans-serif}.sub{font-size:13px;color:var(--mute)}
@@ -228,6 +233,7 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
   <button role="tab" data-t="dash" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg>Dashboard</button>
   <button role="tab" data-t="health" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Health</button>
   <button role="tab" data-t="maint" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Maintenance</button>
+  <button role="tab" data-t="manuals" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Manuals</button>
   <button role="tab" data-t="trip" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>Trip &amp; log</button>
  </nav></div>
 <div class="alert" id="alert" role="alert"><div id="alertT"></div></div>
@@ -271,6 +277,18 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
     <div class="tips" id="tips"></div></div>
   </div>
   <!-- TRIP -->
+  <div class="view" id="v-manuals">
+   <div class="card sec"><div class="hd"><h2>2001 Outback manuals</h2></div>
+    <p class="small">Search the topics, then tap a page to open it in your own copy of the manual. The PDFs stay on this device for this visit only and are not uploaded anywhere.</p>
+    <div class="form">
+     <label class="f">Search<input class="in" id="mxq" type="search" placeholder="oil, coolant, fuse, jump start…" autocomplete="off"></label>
+     <label class="f">Owner’s manual PDF<input class="in" id="mxOwner" type="file" accept="application/pdf"></label>
+     <label class="f">Warranty &amp; maintenance booklet PDF<input class="in" id="mxWarr" type="file" accept="application/pdf"></label>
+    </div>
+    <p class="small" id="mxSt">No PDFs loaded yet. Pages open once you load the matching file.</p>
+   </div>
+   <div class="card sec" id="mxList"></div>
+  </div>
   <div class="view" id="v-trip">
    <div class="card sec"><div class="hd"><div><h2>This trip</h2><div class="sub" id="tripSub">Starts when data starts.</div></div><button id="bTripReset">Reset trip</button></div>
     <div class="stats" id="stats"></div></div>
@@ -512,6 +530,51 @@ const TIPS=[
  ['Manual specs at a glance','2.5L oil: 4.2 qt, viscosity from the manual’s temperature chart. Coolant: 50% soft water, 50% ethylene-glycol Subaru coolant (7.1 qt AT). Plugs: NGK BKR6E-11 or Champion RC10YC4. Severe use (towing, dust, heat): oil every 3,750 mi.','From the 2001 manual'],
  ['About “performance tunes”','There’s no worthwhile ECU remap for a stock 2001 naturally aspirated Outback like there is for turbo WRXs. Sensors working, no vacuum leaks and fresh ignition parts are where the real gains are.','']];
 $('#tips').innerHTML=TIPS.map(([h,p,k])=>`<div class="tip"><h3>${esc(h)}</h3><p>${esc(p)}</p>${k?`<span class="k">${esc(k)}</span>`:''}</div>`).join('');
+
+/* ---------- manuals index (page numbers are PDF page numbers; printed numbers in brackets) ---------- */
+const MX=[
+ {g:'Fluids',t:'Engine oil: check & change',s:'Check the level at each fuel stop. Change on the maintenance schedule, with the filter.',k:'oil dipstick level filter drain change',o:382,pr:'11-9'},
+ {g:'Fluids',t:'Oil capacity & viscosity',s:'2.5L takes 4.2 qt (4.0 L). 3.0L takes 6.0 qt. Grade is picked from the temperature chart.',k:'oil viscosity grade weight qt liters capacity 5w30',o:385,pr:'11-12'},
+ {g:'Fluids',t:'Engine coolant',s:'50% soft water and 50% ethylene-glycol Subaru-type coolant. Never open the cap when hot.',k:'coolant antifreeze radiator reservoir cap overheat',o:388,pr:'11-15'},
+ {g:'Fluids',t:'Automatic transmission fluid',s:'Dexron II or Dexron III. Check on the dipstick with the fluid warm, within the COLD or HOT marks.',k:'ATF dexron transmission 4eat fluid level dipstick',o:397,pr:'11-24'},
+ {g:'Fluids',t:'Brake fluid',s:'Check the reservoir between the MIN and MAX marks. Replace on the schedule.',k:'brake reservoir fluid level DOT',o:403,pr:'11-30'},
+ {g:'Engine',t:'Engine compartment layout',s:'Where the dipstick, filler caps, reservoirs, filters and fuses sit.',k:'engine bay compartment dipstick cap location hood',o:380,pr:'11-7'},
+ {g:'Engine',t:'Spark plugs',s:'NGK BKR6E-11 or Champion RC10YC4 or RC8YC4 or Denso K20PR-U11 for the 2.5L. NGK PLFR6A-11 for the 3.0L.',k:'spark plug ignition ngk champion denso gap',o:393,pr:'11-20'},
+ {g:'Engine',t:'Air cleaner element',s:'Replace on the schedule, sooner in dusty conditions.',k:'air filter intake cleaner element dust',o:391,pr:'11-18'},
+ {g:'Engine',t:'Drive belts',s:'Tension and condition of the belts that drive the alternator, power steering and A/C.',k:'belt alternator serpentine tension power steering AC',o:395,pr:'11-22'},
+ {g:'Engine',t:'Oil pressure warning light',s:'What the light means and what to do if it comes on while driving.',k:'oil pressure warning light stop engine',o:142},
+ {g:'Engine',t:'ABS warning light',s:'When the ABS light stays on, the ABS may not work.',k:'abs brake warning light',o:143},
+ {g:'Electrical',t:'Battery',s:'Battery type 75D23L. Terminal care and jump-start precautions.',k:'battery terminal 75d23l charge alternator',o:418,pr:'11-45'},
+ {g:'Electrical',t:'Fuse box',s:'Locations and ratings of the fuses and relays.',k:'fuse box amp relay blown circuit',o:419,pr:'11-46'},
+ {g:'Electrical',t:'Replacing bulbs',s:'Headlight, signal and interior bulb replacement.',k:'bulb light headlight lamp replace',o:422,pr:'11-49'},
+ {g:'Tires & brakes',t:'Tire pressure',s:'Check cold. Use the tire placard pressure; front is 32 or 33 psi depending on trim.',k:'tire psi pressure placard cold',o:412,pr:'11-39'},
+ {g:'Tires & brakes',t:'Changing a tire & temporary spare',s:'Jack, lug nut and temporary spare steps. The spare is a T135/70D16.',k:'flat tire jack spare lug nut changing',o:342},
+ {g:'Driving & emergencies',t:'Jump starting',s:'How to jump start from a 12 V booster battery.',k:'jump start booster cables dead battery',o:349},
+ {g:'Driving & emergencies',t:'Hood release',s:'Opening and securing the hood.',k:'hood release latch open prop',o:379},
+ {g:'Driving & emergencies',t:'Instruments & controls',s:'Ignition switch, gauges and the basic controls.',k:'gauge dashboard ignition instrument controls',o:130},
+ {g:'Driving & emergencies',t:'Fuel requirements',s:'Gasoline grade and fuel notes, including for LEV-certified cars.',k:'gas fuel octane gasoline grade',o:266},
+ {g:'Driving & emergencies',t:'Towing a trailer',s:'Trailer light wiring and modifications for towing.',k:'towing trailer hitch wiring',o:334},
+ {g:'Specs',t:'Capacities & fuel specs',s:'Engine oil, coolant, transmission and differential capacities, plus spark plug part numbers.',k:'capacity spec specs fluids quarts liters',o:438},
+ {g:'Specs',t:'Specifications index',s:'Dimensions, weights, tires and the rest of the spec tables.',k:'spec specs dimensions weight tire',o:435},
+ {g:'Schedule (warranty booklet)',t:'Maintenance schedule',s:'Month and mile table with R (replace), I (inspect) and P (perform) for each item.',k:'schedule interval service table maintenance mile month',w:44},
+ {g:'Schedule (warranty booklet)',t:'Schedule notes & severe use',s:'Oil every 3,750 mi under severe use, plus notes on filters, brake fluid and inspections.',k:'severe notes severe driving oil change interval',w:45},
+ {g:'Schedule (warranty booklet)',t:'California schedule',s:'Same items on the California-specification schedule.',k:'california schedule emissions',w:46},
+ {g:'Schedule (warranty booklet)',t:'Your maintenance responsibilities',s:'What the owner needs to keep up to keep the warranty in force.',k:'responsibility records warranty owner',w:13},
+ {g:'Schedule (warranty booklet)',t:'Safety inspection',s:'Safety items to check on a regular basis.',k:'safety inspection check',w:41},
+ {g:'Schedule (warranty booklet)',t:'Driving hints',s:'Break-in and everyday driving tips from the factory.',k:'driving hints break in tips',w:40},
+ {g:'Schedule (warranty booklet)',t:'Emission control warranty',s:'Which emission parts are covered and for how long.',k:'emission emissions warranty coverage catalytic',w:19}
+];
+const MXF={owner:null,warranty:null};let mxURL={};
+function renderMx(){const q=($('#mxq').value||'').trim().toLowerCase();
+ const list=MX.filter(m=>!q||(m.t+' '+m.g+' '+m.s+' '+m.k).toLowerCase().includes(q));
+ const groups=[...new Set(list.map(m=>m.g))];
+ $('#mxList').innerHTML=groups.map(g=>`<h3 class="mxg">${esc(g)}</h3>`+list.filter(m=>m.g===g).map(m=>`<div class="tip mxi"><h3>${esc(m.t)}</h3><p>${esc(m.s)}</p><div class="mxl">${m.o?`<button class="mxb" data-src="owner" data-p="${m.o}">Owner’s manual p.${m.o}${m.pr?` (${m.pr})`:''}</button>`:''}${m.w?`<button class="mxb" data-src="warranty" data-p="${m.w}">Warranty booklet p.${m.w}</button>`:''}</div></div>`).join('')).join('')||'<p class="small">No topics match that search.</p>';
+ $('#mxSt').textContent=(MXF.owner?'Owner’s manual loaded: '+MXF.owner:'Owner’s manual not loaded.')+'  ·  '+(MXF.warranty?'Booklet loaded: '+MXF.warranty:'Booklet not loaded.');
+}
+$('#mxq').addEventListener('input',renderMx);
+for(const src of ['owner','warranty']){$(src==='owner'?'#mxOwner':'#mxWarr').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(mxURL[src])URL.revokeObjectURL(mxURL[src]);mxURL[src]=URL.createObjectURL(f);MXF[src]=f.name;renderMx()})}
+$('#mxList').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;const u=mxURL[b.dataset.src];if(!u){note('Load that PDF above first.');return}window.open(u+'#page='+b.dataset.p,'_blank')});
+renderMx();
 if(store.get('obd-notes')==='Radiator is cracked (replacement pending). Oil leak under the front of the engine.')store.set('obd-notes','Radiator recently replaced (Nov 2026). Oil leak under the front of the engine.');
 for(const[id,key,def]of[['#odo','obd-odo',''],['#notes','obd-notes','Radiator recently replaced (Nov 2026). Oil leak under the front of the engine.'],['#eng','obd-eng','h4'],['#veh','obd-veh','']]){const el=$(id),v=store.get(key);if(v!=null)el.value=v;else if(def)el.value=def;el.addEventListener('change',()=>{store.set(key,el.value);renderMaint()})}
 
@@ -700,7 +763,7 @@ function importCSV(txt){const lines=txt.trim().split(/\r?\n/).map(l=>l.split(/[,
 let tab='dash';
 function setTab(t){tab=t;document.querySelector(`.tabs [data-t=${t}]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
- if(t==='health')renderHealth();if(t==='trip'){renderTrip();renderHistory()}if(t==='maint')renderMaint();try{if(t!=='chat')history.replaceState(null,'','#'+t)}catch(e){}}
+ if(t==='health')renderHealth();if(t==='trip'){renderTrip();renderHistory()}if(t==='maint')renderMaint();if(t==='manuals')renderMx();try{if(t!=='chat')history.replaceState(null,'','#'+t)}catch(e){}}
 const tabsEl=document.querySelector('.tabs'),tabHint=()=>tabsEl.classList.toggle('more',tabsEl.scrollLeft+tabsEl.clientWidth<tabsEl.scrollWidth-4);tabsEl.addEventListener('scroll',tabHint,{passive:true});addEventListener('resize',tabHint);setTimeout(tabHint);
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
 $('#bConn').onclick=()=>{usbWanted=false;connect('ble')};$('#bUsb').onclick=()=>connect('usb');$('#bDemo').onclick=startDemo;
@@ -817,7 +880,7 @@ $('#bMic').onclick=()=>{if(!dict)return;if(listening){dict.stop().then(()=>ask($
   d.onState(({state})=>{listening=state==='listening';$('#bMic').classList.toggle('on',listening);if(listening)base=$('#q').value?$('#q').value+' ':''});
   d.onPartial(({text})=>{$('#q').value=base+text});d.onFinal(({text})=>{base+=text+' ';$('#q').value=base})}})();
 
-const h0=location.hash.slice(1);if(['dash','health','maint','trip'].includes(h0))setTab(h0);
+const h0=location.hash.slice(1);if(['dash','health','maint','manuals','trip'].includes(h0))setTab(h0);
 render();renderMaint();tint();setTimeout(autoConnect,300);
 try{if(window.top===window&&location.protocol==='https:'&&!/claude/.test(location.hostname)){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{})}}catch(e){}
 }
