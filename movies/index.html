@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Collection</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1660d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Movies">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly home-shelf app, quick to scan and tap, tuned by its owner.
+   IDEA: a wall of disc cases you can rearrange: poster wall, list, streaming-style rows, and a stats board.
+   PICTURE: the live collection itself, in whichever layout is chosen, posters where uploaded.
+   COLOUR and TYPE: user-picked accent (Blu-ray blue default), 4K black, DVD red, VHS amber; Oswald spines, Inter UI.
+   LAYOUT: sticky search + layout switcher, chip rows, grouped sections, detail sheet, customize sheet. */
+:root{color-scheme:light dark;--accent:#1660d8;
+ --bg:light-dark(#f4f6fa,#0c0f15);--card:light-dark(#fff,#161b24);--ink:light-dark(#10131a,#e8ecf3);
+ --mute:light-dark(#5b6475,#97a1b3);--line:light-dark(#dde2ea,#262d3a);--chip:light-dark(#e8edf5,#1d2430);--wood:light-dark(#8a5a35,#5a3a22);--size:150px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font-family:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px max(4vw,14px) 8px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:600 28px/1.05 Oswald,sans-serif;margin:0}
+#count{color:var(--mute);font-size:14px;margin-left:8px;font-family:Inter,sans-serif;font-weight:400}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+input[type=search],select{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;height:44px;padding:0 12px}
+input[type=search]{flex:1 1 200px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;border:none;background:none;color:var(--ink);font:500 14px Inter;height:38px;padding:0 12px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002;color:var(--accent);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter;height:44px;padding:0 14px;border-radius:12px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 0;scrollbar-width:none}
+.chips::-webkit-scrollbar,.seg::-webkit-scrollbar{display:none}
+.chips span{flex:none;align-self:center;color:var(--mute);font-size:13px}
+.chip{flex:none;font:500 14px Inter;color:var(--ink);background:var(--chip);border:1px solid transparent;border-radius:999px;height:36px;padding:0 13px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);color:#fff}
+.chip.clear{background:none;border-color:var(--line);color:var(--mute)}
+main{padding:14px max(4vw,14px) 40px}
+h3{font:600 20px Oswald,sans-serif;margin:22px 0 10px;display:flex;gap:8px;align-items:baseline}
+h3:first-child{margin-top:4px}h3 small{font:400 13px Inter;color:var(--mute)}
+/* poster + compact */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--size),1fr));gap:12px}
+.case{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:transform .15s}
+.case{content-visibility:auto;contain-intrinsic-size:auto 340px}.case:hover{transform:translateY(-2px)}.case:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.band{height:24px;display:flex;align-items:center;padding:0 9px;color:#fff;font:600 12px Oswald,sans-serif;letter-spacing:.02em;flex:none}
+.f-blu{background:#1660d8}.f-4k{background:#111;box-shadow:inset 0 -2px #c9a227}.f-dvd{background:#c62f2f}.f-vhs{background:#c58a12}.f-box{background:#6b4fbf}
+.cover{position:relative;aspect-ratio:2/3;display:flex;align-items:flex-end;padding:10px;color:#fff;overflow:hidden;background-size:cover;background-position:center}
+.cover.art::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffffff30,transparent 40%,#00000070)}
+.cover b{position:relative;z-index:1;font:600 20px/1.05 Oswald,sans-serif;text-wrap:balance;text-shadow:0 1px 3px #0006}
+.cover i{position:absolute;right:-8px;top:-14px;font:600 110px/1 Oswald,sans-serif;opacity:.16;font-style:normal}
+.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.star{position:absolute;z-index:2;top:7px;left:7px;background:#f5c518;color:#000;font:600 12px Inter;border-radius:6px;padding:1px 6px}
+.body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.meta{color:var(--mute);font-size:13px}
+.ttl{font:500 15px/1.15 Oswald,sans-serif}
+.loc{margin-top:auto;padding-top:4px;font-size:12px;color:var(--mute)}
+.flag{font-size:12px;color:#c0620e}
+.compact .cover b{font-size:15px}.compact .cover i{font-size:80px}.compact .band{height:18px;font-size:11px}
+/* list */
+.list{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.li{all:unset;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.li{content-visibility:auto;contain-intrinsic-size:auto 82px}.li:first-child{border-top:none}.li:hover{background:var(--chip)}
+.thumb{width:44px;aspect-ratio:2/3;border-radius:5px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;font:600 20px Oswald}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.li .ttl{font-size:17px}.li .right{text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.pill{display:inline-block;color:#fff;font:600 11px Oswald;border-radius:4px;padding:0 6px;margin-bottom:2px}
+/* browse rows */
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));color:#fff;border-radius:16px;padding:14px 16px;margin:4px 0 6px}
+.pick b{font:600 20px Oswald,sans-serif;display:block}.pick span{font-size:13px;opacity:.85}
+.pick .btn{background:#fff;color:var(--accent);border:none;flex:none}
+.brow{content-visibility:auto;contain-intrinsic-size:auto 260px}.brow h3{margin:20px 0 8px}
+.hs{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:none;margin:0 calc(-1*max(4vw,14px));padding-inline:max(4vw,14px);scroll-padding-inline:max(4vw,14px)}
+.hs::-webkit-scrollbar{display:none}
+.pc{all:unset;display:block;cursor:pointer;flex:none;width:118px;scroll-snap-align:start}
+.pc .cover{border-radius:8px}.pc .cover b{font-size:14px}.pc .cover i{font-size:70px}
+.pc .pt{font-size:13px;line-height:1.25;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc:focus-visible .cover{outline:2px solid var(--accent);outline-offset:2px}
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:600 30px/1.1 Oswald,sans-serif}.kpi span{color:var(--mute);font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px 12px;margin-top:12px}
+.panel h3{margin:10px 0 8px;font-size:18px}
+.bars{display:flex;flex-direction:column;gap:2px}
+.bar{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px;padding:5px 4px;border-radius:8px}
+.bar:hover{background:var(--chip)}.bar.static{cursor:default}.bar.static:hover{background:none}
+.bar .tr{height:10px;background:var(--chip);border-radius:6px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.bar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{list-style:none;margin:0;padding:0}.mini li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.mini li:first-child{border-top:none}
+.mini button{all:unset;cursor:pointer;color:var(--ink)}.mini button:hover{color:var(--accent)}.mini em{font-style:normal;color:var(--mute);white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 12px}
+.prog{height:12px;background:var(--chip);border-radius:7px;overflow:hidden;margin:6px 0 4px}.prog i{display:block;height:100%;background:#1f8a70}
+/* flags */
+.flags{position:absolute;z-index:2;top:7px;right:7px;display:flex;gap:4px}
+.flags span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#000a;color:#fff}
+.flags .fv{color:#ff6b81}.flags .sn{color:#7be3b4}
+.tog.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.empty{text-align:center;color:var(--mute);padding:60px 10px}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 30px}
+/* sheets */
+dialog{border:none;border-radius:18px;padding:0;width:min(460px,94vw);max-height:90vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+#addBody label{display:block;font:600 13px Inter;margin:10px 0 4px}#addBody input,#addBody select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Inter;padding:0 12px;box-sizing:border-box}
+#addBody .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#addBody .acts{margin-top:16px}#addBody p.hint{font-size:13px;opacity:.7;margin:6px 0 0}
+dialog{overscroll-behavior:contain}html:has(dialog[open]),body:has(dialog[open]){overflow:hidden;overscroll-behavior:none}dialog::backdrop{touch-action:none}
+.sheet{padding:18px 20px 20px}
+.sheet h2{font:600 26px/1.1 Oswald,sans-serif;margin:0 0 12px}
+.dposter{float:right;width:110px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;margin:0 0 10px 14px;position:relative;color:#fff;display:flex;align-items:center;justify-content:center;font:600 50px Oswald}
+.dposter img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sheet dl{display:grid;grid-template-columns:6.5em 1fr;gap:5px 10px;margin:0;font-size:15px}
+.sheet dt{color:var(--mute)}.sheet dd{margin:0}
+.links{display:flex;flex-direction:column;gap:6px;margin-top:14px;clear:both}
+.links a{color:var(--accent);font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acts .btn{flex:1}
+.fs{border:none;padding:0;margin:0 0 16px}
+.fs legend{font:600 14px Inter;margin-bottom:6px;padding:0}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:3px solid var(--card);cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.ck{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px}
+.ck input{width:20px;height:20px;accent-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+#openAdd{margin-left:auto}.ibtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.srow input[type=search]{flex:1 1 100%}
+.srow .btn,.srow select{flex:1 1 0}
+#fcount{font-weight:600}
+.chips[hidden]{display:none}
+.wrap{display:flex;flex-wrap:wrap;gap:6px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 10px}
+.sticky{position:sticky;bottom:0;background:var(--card);padding:12px 0 calc(4px + env(safe-area-inset-bottom));margin-top:4px}
+#lnav{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:2px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:5px;box-shadow:0 6px 24px #0003}
+#lnav button{border:none;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;padding:6px 4px;border-radius:13px;font:500 11px Inter;cursor:pointer}
+#lnav button.on{color:var(--accent);background:var(--chip)}
+main{padding-bottom:110px}footer{padding-bottom:100px}
+@media (min-width:601px){.srow input[type=search]{flex:1 1 260px}.srow .btn,.srow select{flex:none}}
+@media (max-width:600px){
+ header{padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top))}.top h1{font-size:24px}.row{margin-top:8px}
+ main{padding:12px 12px 110px}
+ .grid.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .cover b{font-size:17px}.body{padding:7px 9px 9px}
+ dialog{width:100%;max-width:100%;margin:0;top:auto;bottom:0;max-height:88vh;border-radius:20px 20px 0 0;animation:up .22s ease-out}
+ .sheet{padding:16px 16px 0}.sheet>.acts:last-child,.sheet>p:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ .dposter{width:96px;margin:0 0 8px 12px}
+ .sheet h2{font-size:23px}
+ #lnav{left:10px;right:10px;transform:none;justify-content:space-around}
+ #lnav button{flex:1;min-width:0}
+ #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+ h3{margin-top:18px}
+}
+.dhead{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:12px}
+.dhead .dposter{float:none;width:118px;margin:0}
+.dinfo h2{margin:2px 0 6px}.dinfo .meta{margin-bottom:3px}
+.dscore{font:600 22px Oswald,sans-serif;margin:4px 0}.dscore small{font:500 12px Inter;color:var(--mute);margin-left:6px}
+.acts.play .btn{flex:1;display:grid;place-items:center;text-decoration:none}
+a.btn{text-decoration:none;display:inline-grid;place-items:center}
+.tag{font-style:italic;color:var(--mute);margin:14px 0 8px}
+.ov{margin:0 0 12px;font-size:15px}
+.sheet h4{font:600 15px Inter;margin:16px 0 6px;clear:both}
+.people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;font-size:14px}
+.people li{display:flex;flex-direction:column;line-height:1.3}.people span{color:var(--mute);font-size:13px}
+.kw .chip{height:30px;font-size:13px;padding:0 10px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.case{transition:none}}
+@media(max-width:600px){h1{font-size:24px}.grid:not(.compact){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>Movies<span id="count"></span></h1><button class="ibtn" id="openAdd" aria-label="Add a movie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ibtn" id="openCust" aria-label="Customize"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+ <div class="row srow">
+  <input id="q" type="search" placeholder="Search titles, actors, directors…" aria-label="Search" enterkeyhint="search">
+  <button class="btn" id="openFilt">Filters<span id="fcount"></span></button>
+  <select id="sort" aria-label="Sort">
+   <option value="title">A–Z</option><option value="titleD">Z–A</option><option value="new">Newest</option><option value="old">Oldest</option>
+   <option value="rate">Top rated</option><option value="run">Longest</option><option value="loc">Location</option>
+  </select>
+ </div>
+ <div class="chips" id="active"></div>
+</header>
+<main id="main"></main>
+<footer>Details, scores and posters from The Movie Database (TMDB). Watched history from Trakt.</footer>
+<nav id="lnav" aria-label="Layout"></nav>
+<dialog id="filt"><div class="sheet" id="filtBody"></div></dialog>
+<dialog id="dlg"><div class="sheet" id="dlBody"></div></dialog>
+<dialog id="add"><div class="sheet" id="addBody"></div></dialog>
+<input type="file" id="scanFile" accept="image/*" capture="environment" hidden><input type="file" id="scanPick" accept="image/*" hidden>
+<dialog id="cust"><div class="sheet" id="custBody"></div></dialog>
+<input type="file" id="oneFile" accept="image/*" hidden>
+<input type="file" id="manyFiles" accept="image/*" multiple hidden>
+<input type="file" id="sheetFile" accept="image/*" aria-label="Import image sheet" style="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0">
+<div id="toast" hidden></div>
+
+<script>
+/* standalone mode: keep data on this device when not running inside Claude */
+(function(){if(window.claude)return;var P="mc:db:",subs={};
+function load(n){try{return JSON.parse(localStorage.getItem(P+n)||"null")||{}}catch(e){return{}}}
+var ready=fetch("seed.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(sd){for(var n in sd){if(localStorage.getItem(P+n)==null)localStorage.setItem(P+n,JSON.stringify(sd[n]))}});
+function fire(n){var o=load(n);(subs[n]||[]).forEach(function(cb){cb({metadata:{fromCache:false},docs:Object.keys(o).map(function(id){return{id:id,data:function(){return o[id]}}})})})}
+var db={collection:function(n){return{onSnapshot:function(cb){(subs[n]=subs[n]||[]).push(cb);ready.then(function(){fire(n)})},
+doc:function(id){return{set:async function(v){await ready;var o=load(n);o[id]=v;localStorage.setItem(P+n,JSON.stringify(o));fire(n)},
+delete:async function(){await ready;var o=load(n);delete o[id];localStorage.setItem(P+n,JSON.stringify(o));fire(n)}}}}}};
+var assets={upload:function(b){return new Promise(function(r){var f=new FileReader();f.onload=function(){r({id:f.result})};f.readAsDataURL(b)})},delete:async function(){}};
+window.claude={use:async function(n){return n==="db"?db:n==="assets"?assets:null}};
+try{if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
+})();
+</script>
+<script>
+{
+const FMT={B:"Blu-ray",BD:"Blu-ray + DVD",K:"4K UHD",D:"DVD",V:"VHS",G:"Blu-ray 3D",X:"Box set",T:"Collector's tin"};
+const TYP={M:"Movie",T:"TV",C:"Collection"};
+const LOC={R1:"Rack 1",R2:"Rack 2",R3:"Rack 3",R4:"Rack 4",S1:"Shelf 1 (kids)",S2:"Shelf 2",S3:"Shelf 3 (top)",C:"Cabinet cubby"};
+const RAW=`The Day After Tomorrow / The Happening|2004|B|C|Sci-Fi|R1|Double feature
+Man on Fire|2004|B|M|Action|R1|
+Monkey Man|2024|BD|M|Action|R1|
+Inception|2010|B|M|Sci-Fi|R1|
+Fast Five|2011|BD|M|Action|R1|Extended Edition
+Beetlejuice|1988|B|M|Comedy|R1|
+The Grand Budapest Hotel|2014|B|M|Comedy|R1|
+Prometheus|2012|B|M|Sci-Fi|R1|
+Predator Triple Feature|1987|B|C|Sci-Fi|R1|Predator, Predator 2, Predators
+The Sixth Sense|1999|B|M|Thriller|R1|
+Chicago|2002|B|M|Musical|R1|Diamond Edition
+Fast & Furious 6|2013|BD|M|Action|R1|Extended Edition
+The Hobbit: The Desolation of Smaug|2013|B|M|Fantasy|R1|
+The Hobbit: An Unexpected Journey|2012|B|M|Fantasy|R1|Duplicate (also in Rack 3)
+Paranormal Activity 2|2010|B|M|Horror|R1|Unrated Director's Cut
+Paranormal Activity 3|2011|B|M|Horror|R1|Unrated Director's Cut
+Black Swan|2010|B|M|Thriller|R1|
+The Universe: Season One|2007|B|T|Documentary|R1|History Channel
+Ghost Rider|2007|B|M|Superhero|R1|
+Sherlock Holmes|2009|B|M|Action|R1|
+Hansel & Gretel: Witch Hunters|2013|B|M|Fantasy|R1|Unrated Cut
+Edge of Tomorrow|2014|B|M|Sci-Fi|R1|Live. Die. Repeat. edition
+The Dark Knight|2008|B|M|Superhero|R2|
+Man of Steel|2013|B|M|Superhero|R2|
+Superman: The Movie|1978|B|M|Superhero|R2|
+Captain America: Civil War|2016|B|M|Superhero|R2|
+The Avengers|2012|B|M|Superhero|R2|
+Guardians of the Galaxy|2014|K|M|Superhero|R2|
+Guardians of the Galaxy Vol. 2|2017|B|M|Superhero|R2|
+Thor|2011|B|M|Superhero|R2|
+Thor: Ragnarok|2017|B|M|Superhero|R2|
+Iron Man|2008|B|M|Superhero|R2|
+Iron Man 3|2013|B|M|Superhero|R2|
+Captain America: The Winter Soldier|2014|B|M|Superhero|R2|
+Captain America: The First Avenger|2011|B|M|Superhero|R2|
+Doctor Strange|2016|B|M|Superhero|R2|
+Deadpool|2016|B|M|Superhero|R2|
+Spider-Man: No Way Home|2021|K|M|Superhero|R2|
+Logan|2017|B|M|Superhero|R2|Also have 4K copy (Shelf 2)
+X-Men: First Class|2011|B|M|Superhero|R2|
+Fantastic Four Double Feature|2005|B|C|Superhero|R2|Fantastic Four + Rise of the Silver Surfer
+Shōgun|1980|B|T|Drama|R3|James Clavell's miniseries
+Hero|2002|B|M|Action|R3|
+The Hateful Eight|2015|B|M|Western|R3|
+No Country for Old Men|2007|B|M|Crime|R3|
+Shutter Island|2010|B|M|Thriller|R3|
+Get Out|2017|BD|M|Horror|R3|
+Nope|2022|BD|M|Horror|R3|
+Us|2019|B|M|Horror|R3|
+Avengers: Age of Ultron|2015|B|M|Superhero|R3|
+It|2017|BD|M|Horror|R3|
+Crimson Peak|2015|B|M|Horror|R3|
+The Conjuring|2013|B|M|Horror|R3|
+The Conjuring 2|2016|B|M|Horror|R3|
+Neon Genesis Evangelion|1995|B|T|Anime|R3|GKids series set
+The Hobbit: An Unexpected Journey|2012|B|M|Fantasy|R3|Duplicate (also in Rack 1)
+Jurassic Park|1993|B|M|Sci-Fi|R3|
+Planet of the Apes 2-Pack|2011|B|C|Sci-Fi|R3|
+Star Trek Into Darkness|2013|BD|M|Sci-Fi|R3|Also have 4K copy
+Star Trek|2009|B|M|Sci-Fi|R3|3-Disc Special Edition
+Star Trek Into Darkness|2013|K|M|Sci-Fi|R3|
+Ghosts of Mars|2001|B|M|Sci-Fi|R4|
+Terminator 3: Rise of the Machines|2003|B|M|Sci-Fi|R4|
+Terminator 2: Judgment Day|1991|B|M|Sci-Fi|R4|Skynet Edition
+Inglourious Basterds|2009|B|M|War|R4|
+John Wick|2014|K|M|Action|R4|
+Waiting...|2005|B|M|Comedy|R4|
+Step Brothers|2008|B|M|Comedy|R4|Unrated Edition
+Scott Pilgrim vs. the World|2010|B|M|Comedy|R4|
+A Christmas Story|1983|B|M|Christmas|R4|
+Home Alone|1990|BD|M|Christmas|R4|
+Scary Movie 3|2003|B|M|Comedy|R4|Unrated
+Dinner for Schmucks|2010|B|M|Comedy|R4|
+John Wick: Chapter 2|2017|K|M|Action|R4|
+Hardcore Henry|2015|B|M|Action|R4|
+Civil War|2024|BD|M|Thriller|R4|
+Super 8|2011|BD|M|Sci-Fi|R4|
+Reservoir Dogs|1992|B|M|Crime|R4|15th Anniversary
+Fargo|1996|B|M|Crime|R4|
+Mad Max: Fury Road|2015|B|M|Action|R4|
+Mortal Kombat: Annihilation|1997|B|M|Action|R4|
+Mortal Kombat|1995|B|M|Action|R4|
+Krampus|2015|B|M|Horror|R4|
+National Lampoon's Christmas Vacation|1989|B|M|Christmas|R4|
+The Nightmare Before Christmas|1993|B|M|Animation|R4|20th Anniversary
+Clue|1985|D|M|Comedy|C|
+Heroes: Season 1|2006|D|T|Sci-Fi|C|
+Jurassic World|2015|T|M|Sci-Fi|C|Tin – disc format not visible
+Hoodwinked!|2005|D|M|Animation|S1|
+The Secret of NIMH|1982|D|M|Animation|S1|
+Over the Hedge|2006|D|M|Animation|S1|
+Cosmic Voyage|1996|D|M|Documentary|S1|IMAX
+Atlantis: The Lost Empire|2001|D|M|Animation|S1|
+Ponyo|2008|D|M|Anime|S1|Best guess from a blurry spine – verify
+Piece by Piece|2024|B|M|Animation|S1|
+Toy Story 2|1999|D|M|Animation|S1|Special Edition
+Planet Earth|2006|B|T|Documentary|S1|BBC
+Beauty and the Beast|1991|B|M|Animation|S1|25th Anniversary
+Frozen|2013|B|M|Animation|S1|
+Cinderella|1950|B|M|Animation|S1|Diamond Edition
+Fantasia (?)|1940|B|M|Animation|S1|Title uncertain – verify
+Alice in Wonderland|1951|B|M|Animation|S1|
+The Little Mermaid|1989|B|M|Animation|S1|Diamond Edition
+Monsters, Inc.|2001|B|M|Animation|S1|Duplicate copy on same shelf
+The Rescuers / The Rescuers Down Under|1977|B|C|Animation|S1|2-movie set
+Spider-Man: Across the Spider-Verse|2023|B|M|Animation|S1|
+101 Dalmatians|1961|B|M|Animation|S1|Diamond Edition
+E.T. the Extra-Terrestrial|1982|BD|M|Sci-Fi|S1|Anniversary Edition
+Jumanji|1995|D|M|Family|S1|
+Spider-Man: Into the Spider-Verse|2018|K|M|Animation|S1|
+Green Lantern: Emerald Knights|2011|B|M|Animation|S1|
+Teenage Mutant Ninja Turtles|1990|B|M|Action|S1|Best guess: the 1990 movie (classic logo) – verify
+Toy Story 3|2010|B|M|Animation|S1|
+Brave|2012|B|M|Animation|S1|
+Lady and the Tramp|1955|B|M|Animation|S1|Diamond Edition
+Coraline|2009|B|M|Animation|S1|
+Chicken Little|2005|B|M|Animation|S1|
+Pirates of the Caribbean: At World's End|2007|B|M|Adventure|S1|
+Incredibles 2|2018|B|M|Animation|S1|
+Toy Story 4|2019|B|M|Animation|S1|
+The Hunger Games: The Ballad of Songbirds & Snakes|2023|B|M|Sci-Fi|S1|
+The Lion King|1994|B|M|Animation|S1|Diamond Edition
+Up|2009|B|M|Animation|S1|
+Finding Nemo|2003|B|M|Animation|S1|
+Finding Dory|2016|B|M|Animation|S1|
+Monsters, Inc.|2001|B|M|Animation|S1|Duplicate copy on same shelf
+Megamind|2010|B|M|Animation|S1|
+Space Jam|1996|B|M|Family|S1|
+The Muppets|2011|B|M|Family|S1|
+Spirit: Stallion of the Cimarron|2002|B|M|Animation|S1|
+Dr. Seuss' The Lorax|2012|BD|M|Animation|S1|+ 3 Mini-Movies
+Wreck-It Ralph|2012|B|M|Animation|S1|
+The Chronicles of Narnia: The Lion, the Witch and the Wardrobe|2005|B|M|Fantasy|S1|
+WALL-E|2008|B|M|Animation|S1|
+Aladdin|1992|B|M|Animation|S1|Diamond Edition
+Tangled|2010|B|M|Animation|S1|
+Dinosaur|2000|B|M|Animation|S1|
+Scooby-Doo! WrestleMania Mystery|2014|D|M|Animation|S1|
+Scooby-Doo! Moon Monster Madness|2015|D|M|Animation|S1|
+Mary Poppins|1964|B|M|Musical|S1|50th Anniversary
+Madagascar: Escape 2 Africa|2008|B|M|Animation|S1|
+Shrek: The Story So Far|2001|X|C|Animation|S1|Box set
+The Interview|2014|B|M|Comedy|S2|
+M3GAN|2022|B|M|Horror|S2|
+The Hitman's Bodyguard|2017|B|M|Action|S2|
+Deadpool 2|2018|B|M|Superhero|S2|Super Duper Cut
+Horrible Bosses|2011|B|M|Comedy|S2|Totally Inappropriate Edition
+Zombieland|2009|B|M|Comedy|S2|
+The Fifth Element|1997|B|M|Sci-Fi|S2|
+Dumb and Dumber|1994|B|M|Comedy|S2|Unrated
+Out on a Limb|1992|B|M|Comedy|S2|
+Labyrinth|1986|K|M|Fantasy|S2|
+Paul|2011|BD|M|Comedy|S2|Unrated
+Hot Fuzz|2007|B|M|Comedy|S2|
+Super Troopers|2001|B|M|Comedy|S2|
+Easy A|2010|B|M|Comedy|S2|
+Underworld|2003|B|M|Action|S2|
+Underworld: Blood Wars|2016|B|M|Action|S2|
+The Amazing Spider-Man|2012|BD|M|Superhero|S2|
+The Mummy: Tomb of the Dragon Emperor|2008|B|M|Adventure|S2|Deluxe Edition
+Logan|2017|K|M|Superhero|S2|Also have Blu-ray (Rack 2)
+Tropic Thunder|2008|B|M|Comedy|S2|Director's Cut
+Austin Powers Trilogy|1997|B|C|Comedy|S2|3 movies
+Grown Ups|2010|B|M|Comedy|S2|
+Three Amigos!|1986|B|M|Comedy|S2|
+Transformers: Revenge of the Fallen|2009|B|M|Sci-Fi|S2|Duplicate (also on Shelf 3)
+Transformers|2007|B|M|Sci-Fi|S2|
+John Wick: Chapter 3 – Parabellum|2019|BD|M|Action|S2|
+The 40-Year-Old Virgin|2005|B|M|Comedy|S2|Unrated
+22 Jump Street|2014|B|M|Comedy|S2|
+The Other Guys|2010|B|M|Comedy|S2|
+Bridesmaids|2011|BD|M|Comedy|S2|
+The Great Gatsby|2013|G|M|Drama|S2|
+The Godfather|1972|B|M|Crime|S2|Coppola Restoration
+Gone with the Wind|1939|B|M|Drama|S2|
+The Phantom of the Opera|2004|B|M|Musical|S2|
+Seven Pounds|2008|B|M|Drama|S2|
+Rogue One: A Star Wars Story|2016|B|M|Sci-Fi|S2|
+Star Wars Trilogy: Episodes I–III|1999|B|C|Sci-Fi|S2|
+Star Wars Trilogy: Episodes IV–VI|1977|BD|C|Sci-Fi|S2|
+Family Guy: It's a Trap!|2010|B|M|Animation|S2|
+Indiana Jones and the Kingdom of the Crystal Skull|2008|B|M|Adventure|S2|
+Magic Mike|2012|B|M|Comedy|S2|
+Ghostbusters|1984|B|M|Comedy|S2|
+The Campaign|2012|B|M|Comedy|S2|
+Liar Liar|1997|B|M|Comedy|S2|
+007 Daniel Craig Collection|2006|B|C|Action|S2|Casino Royale, Quantum of Solace, Skyfall
+Heat|1995|B|M|Crime|S2|Director's Definitive Edition
+Rambo|2008|B|M|Action|S2|
+Mission: Impossible Quadrilogy|1996|B|C|Action|S2|4 movies
+Dark Shadows|2012|B|M|Comedy|S2|
+DodgeBall|2004|B|M|Comedy|S2|Unrated
+District 9|2009|B|M|Sci-Fi|S2|
+Willy's Wonderland|2021|B|M|Horror|S2|
+Thor: Love and Thunder|2022|B|M|Superhero|S2|
+150 Cartoon Classics||D|C|Animation|S2|3-disc set
+Ultimate 150 Cartoon Festival||D|C|Animation|S2|3-disc set
+Earth to Echo|2014|B|M|Family|S2|
+10 Cloverfield Lane|2016|BD|M|Thriller|S2|
+King Kong|2005|K|M|Adventure|S2|Ultimate Edition
+Resident Evil: The Final Chapter|2016|B|M|Action|S2|
+2012|2009|B|M|Sci-Fi|S2|
+Venom|2018|BD|M|Superhero|S2|
+Alita: Battle Angel|2019|K|M|Sci-Fi|S2|Includes 3D
+Drive|2011|B|M|Crime|S2|
+Iron Man 2|2010|B|M|Superhero|S2|
+Twin Peaks: A Limited Event Series|2017|B|T|Drama|S2|
+Independence Day|1996|B|M|Sci-Fi|S2|
+South Park: Bigger, Longer & Uncut|1999|D|M|Animation|S2|
+South Park: Season 1|1997|D|T|Animation|S2|
+South Park: Season 5|2001|D|T|Animation|S2|
+South Park: Season 6|2002|D|T|Animation|S2|
+South Park: Season 7|2003|D|T|Animation|S2|
+South Park: Season 10|2006|D|T|Animation|S2|
+The Simpsons: Season 4|1992|D|T|Animation|S2|
+Dumbo|1941|V|M|Animation|S3|Masterpiece Collection
+Rikki-Tikki-Tavi|1975|V|M|Animation|S3|
+Daredevil|2003|D|M|Superhero|S3|
+Riddick|2013|D|M|Sci-Fi|S3|
+The NeverEnding Story|1984|D|M|Fantasy|S3|
+Monty Python and the Holy Grail|1975|D|M|Comedy|S3|
+Spider-Man 2|2004|D|M|Superhero|S3|
+Spider-Man|2002|D|M|Superhero|S3|
+Zoolander 2|2016|D|M|Comedy|S3|
+Daddy Day Camp|2007|B|M|Family|S3|
+Cloudy with a Chance of Meatballs|2009|BD|M|Animation|S3|
+The Super Mario Bros. Movie|2023|BD|M|Animation|S3|
+Sonic the Hedgehog|2020|B|M|Family|S3|
+Puss in Boots 2-Movie Collection|2011|B|C|Animation|S3|
+Raya and the Last Dragon|2021|K|M|Animation|S3|
+The Fox and the Hound|1981|B|M|Animation|S3|
+Close Encounters of the Third Kind|1977|D|M|Sci-Fi|S3|
+Crouching Tiger, Hidden Dragon|2000|D|M|Action|S3|
+Chicago|2002|D|M|Musical|S3|Also have Blu-ray (Rack 1)
+Patch Adams|1998|D|M|Drama|S3|Collector's Edition
+Legally Blonde|2001|D|M|Comedy|S3|
+The Sound of Music|1965|D|M|Musical|S3|
+The Wind Rises|2013|D|M|Anime|S3|
+The Rocky Horror Picture Show|1975|D|M|Musical|S3|
+Adventure Time: Season 1|2010|D|T|Animation|S3|
+Frank Herbert's Dune|2000|D|T|Sci-Fi|S3|Director's Cut miniseries, 3-disc
+Nosferatu|2024|B|M|Horror|S3|
+28 Days Later / 28 Weeks Later|2002|D|C|Horror|S3|Double feature
+Moulin Rouge!|2001|D|M|Musical|S3|
+Princess Mononoke|1997|B|M|Anime|S3|Steelbook
+Grease Collection|1978|B|C|Musical|S3|Steelbook – Grease and Grease 2
+The Chronicles of Narnia: The Voyage of the Dawn Treader|2010|B|M|Fantasy|S3|
+Real Steel|2011|B|M|Sci-Fi|S3|
+Identity Thief|2013|BD|M|Comedy|S3|
+New Year's Eve|2011|B|M|Comedy|S3|
+Gravity|2013|B|M|Sci-Fi|S3|
+Batman: The Complete Series|1992|B|T|Animation|S3|
+All Dogs Go to Heaven|1989|B|M|Animation|S3|
+Monster House|2006|BD|M|Animation|S3|
+Toy Story|1995|B|M|Animation|S3|
+Transformers: Revenge of the Fallen|2009|B|M|Sci-Fi|S3|Duplicate (also on Shelf 2)
+Detective Pikachu|2019|B|M|Family|S3|
+Captain Marvel|2019|B|M|Superhero|S3|
+Pirates of the Caribbean: The Curse of the Black Pearl|2003|B|M|Adventure|S3|
+Black Panther|2018|K|M|Superhero|S3|
+Bambi|1942|B|M|Animation|S3|Diamond Edition
+Pinocchio|1940|B|M|Animation|S3|
+Oceans|2010|B|M|Documentary|S3|Disneynature
+Earth|2007|K|M|Documentary|S3|BBC
+Blue Planet|1990|B|M|Documentary|S3|IMAX
+Corpse Bride|2005|B|M|Animation|S3|
+The SpongeBob SquarePants Movie|2004|B|M|Animation|S3|
+The Lord of the Rings Trilogy|2001|X|C|Fantasy|S3|Extended Edition`;
+const INFO=`Roland Emmerich; M. Night Shyamalan||PG-13||Dennis Quaid, Mark Wahlberg
+Tony Scott|146|R|7.7|Denzel Washington, Dakota Fanning
+Dev Patel|121|R|6.8|Dev Patel, Sharlto Copley
+Christopher Nolan|148|PG-13|8.8|Leonardo DiCaprio, Joseph Gordon-Levitt
+Justin Lin|130|PG-13|7.3|Vin Diesel, Paul Walker
+Tim Burton|92|PG|7.5|Michael Keaton, Winona Ryder
+Wes Anderson|99|R|8.1|Ralph Fiennes, Tony Revolori
+Ridley Scott|124|R|7.0|Noomi Rapace, Michael Fassbender
+John McTiernan et al.||R||Arnold Schwarzenegger, Adrien Brody
+M. Night Shyamalan|107|PG-13|8.2|Bruce Willis, Haley Joel Osment
+Rob Marshall|113|PG-13|7.2|Renée Zellweger, Catherine Zeta-Jones
+Justin Lin|130|PG-13|7.0|Vin Diesel, Paul Walker
+Peter Jackson|161|PG-13|7.8|Martin Freeman, Ian McKellen
+Peter Jackson|169|PG-13|7.8|Martin Freeman, Ian McKellen
+Tod Williams|91|R|5.7|Katie Featherston, Sprague Grayden
+Henry Joost, Ariel Schulman|83|R|5.8|Katie Featherston, Lauren Bittner
+Darren Aronofsky|108|R|8.0|Natalie Portman, Mila Kunis
+||TV-PG||
+Mark Steven Johnson|110|PG-13|5.3|Nicolas Cage, Eva Mendes
+Guy Ritchie|128|PG-13|7.6|Robert Downey Jr., Jude Law
+Tommy Wirkola|88|R|6.1|Jeremy Renner, Gemma Arterton
+Doug Liman|113|PG-13|7.9|Tom Cruise, Emily Blunt
+Christopher Nolan|152|PG-13|9.0|Christian Bale, Heath Ledger
+Zack Snyder|143|PG-13|7.1|Henry Cavill, Amy Adams
+Richard Donner|143|PG|7.4|Christopher Reeve, Margot Kidder
+Anthony & Joe Russo|147|PG-13|7.8|Chris Evans, Robert Downey Jr.
+Joss Whedon|143|PG-13|8.0|Robert Downey Jr., Chris Evans
+James Gunn|121|PG-13|8.0|Chris Pratt, Zoe Saldaña
+James Gunn|136|PG-13|7.6|Chris Pratt, Zoe Saldaña
+Kenneth Branagh|115|PG-13|7.0|Chris Hemsworth, Natalie Portman
+Taika Waititi|130|PG-13|7.9|Chris Hemsworth, Tom Hiddleston
+Jon Favreau|126|PG-13|7.9|Robert Downey Jr., Gwyneth Paltrow
+Shane Black|130|PG-13|7.1|Robert Downey Jr., Gwyneth Paltrow
+Anthony & Joe Russo|136|PG-13|7.7|Chris Evans, Scarlett Johansson
+Joe Johnston|124|PG-13|6.9|Chris Evans, Hayley Atwell
+Scott Derrickson|115|PG-13|7.5|Benedict Cumberbatch, Rachel McAdams
+Tim Miller|108|R|8.0|Ryan Reynolds, Morena Baccarin
+Jon Watts|148|PG-13|8.2|Tom Holland, Zendaya
+James Mangold|137|R|8.1|Hugh Jackman, Patrick Stewart
+Matthew Vaughn|131|PG-13|7.7|James McAvoy, Michael Fassbender
+Tim Story||PG||Ioan Gruffudd, Jessica Alba
+Jerry London|||8.1|Richard Chamberlain, Toshirô Mifune
+Zhang Yimou|99|PG-13|7.9|Jet Li, Tony Leung
+Quentin Tarantino|168|R|7.8|Samuel L. Jackson, Kurt Russell
+Joel & Ethan Coen|122|R|8.2|Javier Bardem, Josh Brolin
+Martin Scorsese|138|R|8.2|Leonardo DiCaprio, Mark Ruffalo
+Jordan Peele|104|R|7.8|Daniel Kaluuya, Allison Williams
+Jordan Peele|130|R|6.8|Daniel Kaluuya, Keke Palmer
+Jordan Peele|116|R|6.8|Lupita Nyong'o, Winston Duke
+Joss Whedon|141|PG-13|7.3|Robert Downey Jr., Chris Evans
+Andy Muschietti|135|R|7.3|Bill Skarsgård, Jaeden Martell
+Guillermo del Toro|119|R|6.5|Mia Wasikowska, Tom Hiddleston
+James Wan|112|R|7.5|Vera Farmiga, Patrick Wilson
+James Wan|134|R|7.3|Vera Farmiga, Patrick Wilson
+Hideaki Anno||TV-14|8.5|Megumi Ogata, Megumi Hayashibara
+Peter Jackson|169|PG-13|7.8|Martin Freeman, Ian McKellen
+Steven Spielberg|127|PG-13|8.2|Sam Neill, Laura Dern
+Rupert Wyatt; Matt Reeves||PG-13||Andy Serkis, James Franco
+J.J. Abrams|132|PG-13|7.7|Chris Pine, Zachary Quinto
+J.J. Abrams|127|PG-13|7.9|Chris Pine, Zachary Quinto
+J.J. Abrams|132|PG-13|7.7|Chris Pine, Zachary Quinto
+John Carpenter|98|R|4.9|Ice Cube, Natasha Henstridge
+Jonathan Mostow|109|R|6.3|Arnold Schwarzenegger, Nick Stahl
+James Cameron|137|R|8.6|Arnold Schwarzenegger, Linda Hamilton
+Quentin Tarantino|153|R|8.4|Brad Pitt, Christoph Waltz
+Chad Stahelski|101|R|7.4|Keanu Reeves, Michael Nyqvist
+Rob McKittrick|94|R|6.7|Ryan Reynolds, Justin Long
+Adam McKay|98|R|6.9|Will Ferrell, John C. Reilly
+Edgar Wright|112|PG-13|7.5|Michael Cera, Mary Elizabeth Winstead
+Bob Clark|94|PG|7.9|Peter Billingsley, Darren McGavin
+Chris Columbus|103|PG|7.7|Macaulay Culkin, Joe Pesci
+David Zucker|84|PG-13|5.5|Anna Faris, Charlie Sheen
+Jay Roach|114|PG-13|5.9|Steve Carell, Paul Rudd
+Chad Stahelski|122|R|7.4|Keanu Reeves, Riccardo Scamarcio
+Ilya Naishuller|96|R|6.7|Sharlto Copley, Danila Kozlovsky
+Alex Garland|109|R|7.0|Kirsten Dunst, Wagner Moura
+J.J. Abrams|112|PG-13|7.0|Elle Fanning, Joel Courtney
+Quentin Tarantino|99|R|8.3|Harvey Keitel, Tim Roth
+Joel Coen|98|R|8.1|Frances McDormand, William H. Macy
+George Miller|120|R|8.1|Tom Hardy, Charlize Theron
+John R. Leonetti|95|PG-13|3.7|Robin Shou, Talisa Soto
+Paul W.S. Anderson|101|PG-13|5.8|Robin Shou, Linden Ashby
+Michael Dougherty|98|PG-13|6.2|Adam Scott, Toni Collette
+Jeremiah Chechik|97|PG-13|7.5|Chevy Chase, Beverly D'Angelo
+Henry Selick|76|PG|7.9|Chris Sarandon, Catherine O'Hara
+Jonathan Lynn|94|PG|7.2|Tim Curry, Madeline Kahn
+Tim Kring (creator)||TV-14|7.5|Masi Oka, Hayden Panettiere
+Colin Trevorrow|124|PG-13|6.9|Chris Pratt, Bryce Dallas Howard
+Cory Edwards|80|PG|6.5|Anne Hathaway, Glenn Close
+Don Bluth|82|G|7.5|Elizabeth Hartman, Derek Jacobi
+Tim Johnson, Karey Kirkpatrick|83|PG|6.8|Bruce Willis, Garry Shandling
+Bayley Silleck|36|G||Morgan Freeman (narrator)
+Gary Trousdale, Kirk Wise|95|PG|6.9|Michael J. Fox, James Garner
+||||
+||||
+John Lasseter|92|G|7.9|Tom Hanks, Tim Allen
+Alastair Fothergill||TV-G|9.4|David Attenborough (narrator)
+Gary Trousdale, Kirk Wise|84|G|8.0|Paige O'Hara, Robby Benson
+Chris Buck, Jennifer Lee|102|PG|7.4|Kristen Bell, Idina Menzel
+Clyde Geronimi, Wilfred Jackson, Hamilton Luske|74|G|7.3|Ilene Woods, Eleanor Audley
+Various|125|G|7.7|Leopold Stokowski, Deems Taylor
+Clyde Geronimi, Wilfred Jackson, Hamilton Luske|75|G|7.3|Kathryn Beaumont, Ed Wynn
+Ron Clements, John Musker|83|G|7.6|Jodi Benson, Pat Carroll
+Pete Docter|92|G|8.1|John Goodman, Billy Crystal
+Wolfgang Reitherman et al.||G||Bob Newhart, Eva Gabor
+Joaquim Dos Santos, Kemp Powers, Justin K. Thompson|140|PG|8.5|Shameik Moore, Hailee Steinfeld
+Clyde Geronimi, Hamilton Luske, Wolfgang Reitherman|79|G|7.3|Rod Taylor, Betty Lou Gerson
+Steven Spielberg|115|PG|7.9|Henry Thomas, Drew Barrymore
+||||
+||||
+Christopher Berkeley et al.|84|PG-13|6.6|Nathan Fillion, Jason Isaacs
+||||
+Lee Unkrich|103|G|8.3|Tom Hanks, Tim Allen
+Mark Andrews, Brenda Chapman|93|PG|7.1|Kelly Macdonald, Billy Connolly
+Clyde Geronimi, Wilfred Jackson, Hamilton Luske|76|G|7.3|Peggy Lee, Barbara Luddy
+Henry Selick|100|PG|7.7|Dakota Fanning, Teri Hatcher
+Mark Dindal|81|G|5.8|Zach Braff, Joan Cusack
+Gore Verbinski|169|PG-13|7.1|Johnny Depp, Orlando Bloom
+Brad Bird|118|PG|7.5|Craig T. Nelson, Holly Hunter
+Josh Cooley|100|G|7.7|Tom Hanks, Tim Allen
+Francis Lawrence|157|PG-13|6.7|Tom Blyth, Rachel Zegler
+Roger Allers, Rob Minkoff|88|G|8.5|Matthew Broderick, Jeremy Irons
+Pete Docter|96|PG|8.3|Ed Asner, Jordan Nagai
+Andrew Stanton|100|G|8.2|Albert Brooks, Ellen DeGeneres
+Andrew Stanton|97|PG|7.2|Ellen DeGeneres, Albert Brooks
+Pete Docter|92|G|8.1|John Goodman, Billy Crystal
+Tom McGrath|95|PG|7.3|Will Ferrell, Tina Fey
+Joe Pytka|88|PG|6.5|Michael Jordan, Bill Murray
+James Bobin|103|PG|7.1|Jason Segel, Amy Adams
+||||
+Chris Renaud|86|PG|6.4|Danny DeVito, Ed Helms
+Rich Moore|101|PG|7.7|John C. Reilly, Sarah Silverman
+Andrew Adamson|143|PG|6.9|Georgie Henley, Tilda Swinton
+Andrew Stanton|98|G|8.4|Ben Burtt, Elissa Knight
+Ron Clements, John Musker|90|G|8.0|Scott Weinger, Robin Williams
+Nathan Greno, Byron Howard|100|PG|7.7|Mandy Moore, Zachary Levi
+Ralph Zondag, Eric Leighton|82|PG|6.5|D.B. Sweeney, Julianna Margulies
+Brandon Vietti|83|PG|6.0|Frank Welker, Matthew Lillard
+Paul McEvoy|78|||Frank Welker, Matthew Lillard
+Robert Stevenson|139|G|7.8|Julie Andrews, Dick Van Dyke
+Eric Darnell, Tom McGrath|89|PG|6.6|Ben Stiller, Chris Rock
+Andrew Adamson et al.||PG||Mike Myers, Eddie Murphy
+Seth Rogen, Evan Goldberg|112|R|6.5|James Franco, Seth Rogen
+Gerard Johnstone|102|PG-13|6.3|Allison Williams, Violet McGraw
+||||
+David Leitch|119|R|7.6|Ryan Reynolds, Josh Brolin
+Seth Gordon|98|R|6.9|Jason Bateman, Charlie Day
+Ruben Fleischer|88|R|7.6|Woody Harrelson, Jesse Eisenberg
+Luc Besson|126|PG-13|7.6|Bruce Willis, Milla Jovovich
+Peter Farrelly|107|PG-13|7.3|Jim Carrey, Jeff Daniels
+Francis Veber|82|PG||Matthew Broderick, Jeffrey Jones
+||||
+Greg Mottola|104|R|7.0|Simon Pegg, Nick Frost
+Edgar Wright|121|R|7.8|Simon Pegg, Nick Frost
+Jay Chandrasekhar|100|R|7.0|Jay Chandrasekhar, Kevin Heffernan
+Will Gluck|92|PG-13|7.0|Emma Stone, Penn Badgley
+Len Wiseman|121|R|7.0|Kate Beckinsale, Scott Speedman
+Anna Foerster|91|R|5.8|Kate Beckinsale, Theo James
+Marc Webb|136|PG-13|6.9|Andrew Garfield, Emma Stone
+Rob Cohen|112|PG-13|5.2|Brendan Fraser, Jet Li
+James Mangold|137|R|8.1|Hugh Jackman, Patrick Stewart
+Ben Stiller|107|R|7.1|Ben Stiller, Robert Downey Jr.
+Jay Roach||PG-13||Mike Myers, Elizabeth Hurley
+Dennis Dugan|102|PG-13|6.0|Adam Sandler, Kevin James
+John Landis|104|PG|6.5|Steve Martin, Chevy Chase
+Michael Bay|150|PG-13|6.0|Shia LaBeouf, Megan Fox
+Michael Bay|144|PG-13|7.0|Shia LaBeouf, Megan Fox
+Chad Stahelski|130|R|7.4|Keanu Reeves, Halle Berry
+Judd Apatow|116|R|7.1|Steve Carell, Catherine Keener
+Phil Lord, Christopher Miller|112|R|7.0|Jonah Hill, Channing Tatum
+Adam McKay|107|PG-13|6.6|Will Ferrell, Mark Wahlberg
+Paul Feig|125|R|6.8|Kristen Wiig, Maya Rudolph
+Baz Luhrmann|143|PG-13|7.2|Leonardo DiCaprio, Carey Mulligan
+Francis Ford Coppola|175|R|9.2|Marlon Brando, Al Pacino
+Victor Fleming|238|G|8.2|Clark Gable, Vivien Leigh
+Joel Schumacher|143|PG-13|7.2|Gerard Butler, Emmy Rossum
+Gabriele Muccino|123|PG-13|7.6|Will Smith, Rosario Dawson
+Gareth Edwards|133|PG-13|7.8|Felicity Jones, Diego Luna
+George Lucas||PG / PG-13||Ewan McGregor, Natalie Portman
+George Lucas et al.||PG||Mark Hamill, Harrison Ford
+Peter Shin|73|TV-14|7.1|Seth MacFarlane, Alex Borstein
+Steven Spielberg|122|PG-13|6.2|Harrison Ford, Shia LaBeouf
+Steven Soderbergh|110|R|6.1|Channing Tatum, Matthew McConaughey
+Ivan Reitman|105|PG|7.8|Bill Murray, Dan Aykroyd
+Jay Roach|85|R|6.1|Will Ferrell, Zach Galifianakis
+Tom Shadyac|86|PG-13|6.9|Jim Carrey, Maura Tierney
+Martin Campbell; Marc Forster; Sam Mendes||PG-13||Daniel Craig, Judi Dench
+Michael Mann|170|R|8.3|Al Pacino, Robert De Niro
+Sylvester Stallone|92|R|7.0|Sylvester Stallone, Julie Benz
+Brian De Palma et al.||PG-13||Tom Cruise, Ving Rhames
+Tim Burton|113|PG-13|6.2|Johnny Depp, Michelle Pfeiffer
+Rawson Marshall Thurber|92|PG-13|6.7|Vince Vaughn, Ben Stiller
+Neill Blomkamp|112|R|7.9|Sharlto Copley, David James
+Kevin Lewis|88|Not Rated|5.5|Nicolas Cage, Emily Tosta
+Taika Waititi|118|PG-13|6.2|Chris Hemsworth, Natalie Portman
+||||
+||||
+Dave Green|91|PG|5.8|Teo Halm, Astro
+Dan Trachtenberg|103|PG-13|7.2|Mary Elizabeth Winstead, John Goodman
+Peter Jackson|187|PG-13|7.2|Naomi Watts, Jack Black
+Paul W.S. Anderson|107|R|5.5|Milla Jovovich, Iain Glen
+Roland Emmerich|158|PG-13|5.8|John Cusack, Amanda Peet
+Ruben Fleischer|112|PG-13|6.6|Tom Hardy, Michelle Williams
+Robert Rodriguez|122|PG-13|7.3|Rosa Salazar, Christoph Waltz
+Nicolas Winding Refn|100|R|7.8|Ryan Gosling, Carey Mulligan
+Jon Favreau|124|PG-13|6.9|Robert Downey Jr., Mickey Rourke
+David Lynch||TV-MA||Kyle MacLachlan, Laura Dern
+Roland Emmerich|145|PG-13|7.0|Will Smith, Bill Pullman
+Trey Parker|81|R|7.7|Trey Parker, Matt Stone
+Trey Parker, Matt Stone (creators)||TV-MA|8.7|Trey Parker, Matt Stone
+Trey Parker, Matt Stone (creators)||TV-MA|8.7|Trey Parker, Matt Stone
+Trey Parker, Matt Stone (creators)||TV-MA|8.7|Trey Parker, Matt Stone
+Trey Parker, Matt Stone (creators)||TV-MA|8.7|Trey Parker, Matt Stone
+Trey Parker, Matt Stone (creators)||TV-MA|8.7|Trey Parker, Matt Stone
+Matt Groening (creator)||TV-PG|8.7|Dan Castellaneta, Julie Kavner
+Ben Sharpsteen|64|G|7.2|Edward Brophy, Sterling Holloway
+Chuck Jones|25|||Orson Welles (narrator)
+Mark Steven Johnson|103|PG-13|5.3|Ben Affleck, Jennifer Garner
+David Twohy|119|R|6.4|Vin Diesel, Karl Urban
+Wolfgang Petersen|102|PG|7.3|Noah Hathaway, Barret Oliver
+Terry Gilliam, Terry Jones|91|PG|8.2|Graham Chapman, John Cleese
+Sam Raimi|127|PG-13|7.5|Tobey Maguire, Kirsten Dunst
+Sam Raimi|121|PG-13|7.4|Tobey Maguire, Kirsten Dunst
+Ben Stiller|102|PG-13|4.7|Ben Stiller, Owen Wilson
+||||
+Phil Lord, Christopher Miller|90|PG|6.9|Bill Hader, Anna Faris
+Aaron Horvath, Michael Jelenic|92|PG|7.0|Chris Pratt, Anya Taylor-Joy
+Jeff Fowler|99|PG|6.5|Ben Schwartz, Jim Carrey
+Chris Miller; Joel Crawford||PG||Antonio Banderas, Salma Hayek
+Don Hall, Carlos López Estrada|107|PG|7.3|Kelly Marie Tran, Awkwafina
+Ted Berman, Richard Rich, Art Stevens|83|G|7.2|Mickey Rooney, Kurt Russell
+Steven Spielberg|135|PG|7.6|Richard Dreyfuss, François Truffaut
+Ang Lee|120|PG-13|7.9|Chow Yun-fat, Michelle Yeoh
+Rob Marshall|113|PG-13|7.2|Renée Zellweger, Catherine Zeta-Jones
+Tom Shadyac|115|PG-13|6.8|Robin Williams, Monica Potter
+Robert Luketic|96|PG-13|6.4|Reese Witherspoon, Luke Wilson
+Robert Wise|172|G|8.1|Julie Andrews, Christopher Plummer
+Hayao Miyazaki|126|PG-13|7.8|Hideaki Anno, Hidetoshi Nishijima
+Jim Sharman|100|R|7.4|Tim Curry, Susan Sarandon
+Pendleton Ward (creator)||TV-PG|8.6|Jeremy Shada, John DiMaggio
+John Harrison|||7.1|William Hurt, Alec Newman
+||||
+Danny Boyle; Juan Carlos Fresnadillo||R||Cillian Murphy, Robert Carlyle
+Baz Luhrmann|127|PG-13|7.6|Nicole Kidman, Ewan McGregor
+Hayao Miyazaki|134|PG-13|8.3|Yôji Matsuda, Yuriko Ishida
+||||
+Michael Apted|113|PG|6.3|Ben Barnes, Skandar Keynes
+Shawn Levy|127|PG-13|7.1|Hugh Jackman, Dakota Goyo
+Seth Gordon|111|R|5.7|Jason Bateman, Melissa McCarthy
+Garry Marshall|118|PG-13|5.7|Michelle Pfeiffer, Zac Efron
+Alfonso Cuarón|91|PG-13|7.7|Sandra Bullock, George Clooney
+Bruce Timm, Eric Radomski (creators)||TV-PG|9.0|Kevin Conroy, Mark Hamill
+Don Bluth|89|G|6.8|Burt Reynolds, Dom DeLuise
+Gil Kenan|91|PG|6.6|Mitchel Musso, Sam Lerner
+John Lasseter|81|G|8.3|Tom Hanks, Tim Allen
+Michael Bay|150|PG-13|6.0|Shia LaBeouf, Megan Fox
+Rob Letterman|104|PG|6.6|Ryan Reynolds, Justice Smith
+Anna Boden, Ryan Fleck|123|PG-13|6.8|Brie Larson, Samuel L. Jackson
+Gore Verbinski|143|PG-13|8.1|Johnny Depp, Geoffrey Rush
+Ryan Coogler|134|PG-13|7.3|Chadwick Boseman, Michael B. Jordan
+David Hand|70|G|7.3|Hardie Albright, Stan Alexander
+Ben Sharpsteen, Hamilton Luske|88|G|7.4|Dickie Jones, Cliff Edwards
+Jacques Perrin, Jacques Cluzaud|84|G|7.7|Pierce Brosnan (narrator)
+Alastair Fothergill, Mark Linfield|90|G|8.0|James Earl Jones (narrator)
+Ben Burtt|42|G||
+Tim Burton, Mike Johnson|77|PG|7.3|Johnny Depp, Helena Bonham Carter
+Stephen Hillenburg|87|PG|7.1|Tom Kenny, Bill Fagerbakken
+Peter Jackson||PG-13||Elijah Wood, Ian McKellen`.split("\n");
+const GCOL={Action:"#b23a2a",Adventure:"#a8641c",Animation:"#1f8a70",Anime:"#c2447a",Christmas:"#1d7a3a",Comedy:"#d08a10",Crime:"#3a3f4a",Documentary:"#24708f",Drama:"#6a4a8c",Family:"#2f8fd0",Fantasy:"#5b3fa8",Horror:"#5a1418",Musical:"#a0307a",Superhero:"#1d4fb0","Sci-Fi":"#155e75",Thriller:"#2b3348",War:"#4f5a2a",Western:"#8a4f24",Unsorted:"#5b6475"};
+const FCOL={"f-blu":"#1660d8","f-4k":"#151515","f-dvd":"#c62f2f","f-vhs":"#c58a12","f-box":"#6b4fbf"};
+const fmtGroup=fc=>({B:"Blu-ray",BD:"Blu-ray",G:"Blu-ray",K:"4K UHD",D:"DVD",V:"VHS",X:"Box set",T:"Other"})[fc];
+const bandCls=fc=>({B:"f-blu",BD:"f-blu",G:"f-blu",K:"f-4k",D:"f-dvd",V:"f-vhs",X:"f-box",T:"f-box"})[fc];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const sortKey=t=>t.replace(/^(the|a|an) /i,"").toLowerCase();
+const clean=t=>t.replace(/\s*\(\?\)/,"");
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
+const slug=s=>norm(s).replace(/ /g,"-");
+
+const items=RAW.split("\n").map((l,i)=>{const[t,y,f,ty,g,lo,n]=l.split("|");const[d,rt,mpa,im,cast]=(INFO[i]||"").split("|");
+ return{i,t,y:y?+y:null,f:FMT[f],fc:f,ty:TYP[ty],g:g||"Unsorted",l:LOC[lo],lo,n:n||"",d:d||"",rt:rt?+rt:null,mpa:mpa||"",im:im?+im:null,cast:cast||"",
+  key:slug(clean(t))+"-"+(y||"x"),nt:norm(clean(t)),k:(t+" "+(n||"")+" "+(g||"")+" "+(d||"")+" "+(cast||"")).toLowerCase()}});
+
+/* settings (this device) */
+const DEF={tvHook:"http://192.168.1.104/api/webhook/movies-to-tv",layout:"browse",group:"none",size:150,theme:"auto",accent:"#1660d8",coverBy:"genre",coverStyle:"art",showRating:true,showMeta:true,showLoc:true,showFlag:true};
+let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem("mc-settings")||"{}"))}catch(e){}
+if(!["posters","compact","list","browse","stats"].includes(S.layout))S.layout="browse";
+let st={q:"",sort:"title",fmt:null,genre:null,loc:null,type:null,list:null};
+try{Object.assign(st,JSON.parse(localStorage.getItem("mc-state")||"{}"),{q:""})}catch(e){}
+const save=()=>{try{localStorage.setItem("mc-settings",JSON.stringify(S));localStorage.setItem("mc-state",JSON.stringify({sort:st.sort,fmt:st.fmt,genre:st.genre,loc:st.loc,type:st.type,list:st.list}))}catch(e){}};
+function applyLook(){const r=document.documentElement;r.style.setProperty("--accent",S.accent);r.style.setProperty("--size",S.size+"px");
+ if(S.theme==="auto")r.removeAttribute("data-mode");else r.setAttribute("data-mode",S.theme)}
+
+/* posters (shared, saved to the app) */
+let posters={},db=null,assets=null;
+const FILES=new Set([0, 2, 3, 5, 6, 7, 14, 15, 17, 22, 35, 36, 41, 43, 47, 50, 51, 52, 53, 54, 56, 57, 58, 68, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 109, 110, 111, 112, 113, 114, 115, 116, 118, 119, 121, 122, 123, 124, 126, 129, 130, 131, 133, 134, 135, 136, 137, 138, 139, 140, 141, 151, 158, 165, 166, 174, 179, 180, 181, 192, 197, 199, 201, 203, 205, 207, 208, 209, 214, 215, 216, 219, 222, 225, 226, 228, 229, 230, 231, 237, 239, 241, 242, 244, 250, 251, 252, 253, 254, 256, 260, 261, 262, 263, 264, 265, 266]),ALIAS={210:209,211:209,212:209,213:209};const keyImg={};FILES.forEach(i=>{if(items[i])keyImg[items[i].key]=i});
+const fileFor=x=>{if(FILES.has(x.i))return x.i;if(ALIAS[x.i]!=null&&FILES.has(ALIAS[x.i]))return ALIAS[x.i];return keyImg[x.key]??null};
+const pUrl=x=>{if(posters[x.key]){const a=posters[x.key];return /^(data:|img\/)/.test(a)?a:"/_blob/"+encodeURIComponent(a)}const f=fileFor(x);return f!=null?`img/${f}.jpg`:""};
+let T={};const tm=x=>T[x.i];let flags={};const F=x=>flags[x.key]||{};const LISTN={fav:"Favorites",seen:"Watched",unseen:"Not watched"};
+const mins=x=>{const d=tm(x);if(d&&d.rt){const m=d.rt.match(/(?:(\d+)h)?\s*(?:(\d+)m)?/);const v=(+(m[1]||0))*60+(+(m[2]||0));if(v)return v}return x.rt||0};
+const flagHTML=x=>{const f=F(x);return f.fav||f.seen?`<div class="flags">${f.fav?'<span class="fv" title="Favorite"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.4 3.2 5 6.6 5c2 0 3.6 1.1 5.4 3 1.8-1.9 3.4-3 5.4-3C20.8 5 23 8.4 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg></span>':""}${f.seen?'<span class="sn" title="Watched"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>':""}</div>`:""};
+const rate=x=>{const t=tm(x);return t&&t.sc?+t.sc/10:(x.im||0)};
+const coverCol=x=>S.coverBy==="format"?FCOL[bandCls(x.fc)]:(GCOL[x.g]||GCOL.Unsorted);
+const initial=x=>esc(sortKey(clean(x.t)).charAt(0).toUpperCase());
+
+/* original generated cover art, by genre */
+const hashStr=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mix=(hex,t)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const k=t<0?0:255,a=Math.abs(t);r=Math.round(r+(k-r)*a);g=Math.round(g+(k-g)*a);b=Math.round(b+(k-b)*a);return`rgb(${r},${g},${b})`};
+function art(x){
+ const R=rng(hashStr(x.key)),r=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(r(a,b+1)),pick=a=>a[ri(0,a.length-1)];
+ const c=coverCol(x),dk=mix(c,-.55),lt=mix(c,.35),pale=mix(c,.75);let s="";
+ const bg=`<rect width="200" height="300" fill="${dk}"/><rect width="200" height="300" fill="${c}" opacity=".55"/><circle cx="${r(20,180)}" cy="${r(40,140)}" r="${r(120,200)}" fill="${lt}" opacity=".18"/>`;
+ const stars=(n,y1=0,y2=200)=>{let o="";for(let i=0;i<n;i++)o+=`<circle cx="${r(0,200).toFixed(1)}" cy="${r(y1,y2).toFixed(1)}" r="${r(.4,1.6).toFixed(1)}" fill="#fff" opacity="${r(.4,.95).toFixed(2)}"/>`;return o};
+ const hills=(y,col,amp=30,op=1)=>{let d=`M0 ${y}`;const n=ri(2,4);for(let i=1;i<=n;i++){const xx=200*i/n;d+=` Q${(xx-100/n).toFixed(0)} ${(y-r(0,amp)*(R()<.5?1:-.4)).toFixed(0)} ${xx.toFixed(0)} ${(y+r(-12,12)).toFixed(0)}`}return`<path d="${d} L200 300 L0 300Z" fill="${col}" opacity="${op}"/>`};
+ const mountains=(y,col,op=1)=>{let d=`M0 ${y}`,xx=0;while(xx<200){const w=r(40,80);d+=` L${(xx+w/2).toFixed(0)} ${(y-r(40,110)).toFixed(0)} L${(xx+w).toFixed(0)} ${(y+r(-10,10)).toFixed(0)}`;xx+=w}return`<path d="${d} L200 300 L0 300Z" fill="${col}" opacity="${op}"/>`};
+ const skyline=(y,col,lit)=>{let o="",xx=-5;while(xx<200){const w=r(16,34),h=r(40,130);o+=`<rect x="${xx.toFixed(0)}" y="${(y-h).toFixed(0)}" width="${w.toFixed(0)}" height="${(300-y+h).toFixed(0)}" fill="${col}"/>`;
+  if(lit)for(let wy=y-h+8;wy<y+40;wy+=11)for(let wx=xx+4;wx<xx+w-5;wx+=8)if(R()<.3)o+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="3.5" height="5" fill="${lit}" opacity=".85"/>`;xx+=w+r(1,5)}return o};
+ const rays=(cx,cy,n,col,op)=>{let o="";for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=a+Math.PI/n*.6;o+=`<path d="M${cx} ${cy} L${(cx+400*Math.cos(a)).toFixed(0)} ${(cy+400*Math.sin(a)).toFixed(0)} L${(cx+400*Math.cos(b)).toFixed(0)} ${(cy+400*Math.sin(b)).toFixed(0)}Z" fill="${col}" opacity="${op}"/>`}return o};
+ const g=x.g;
+ if(g==="Sci-Fi"){const px=r(40,160),py=r(60,130),pr=r(28,55);s=stars(70,0,300)+`<circle cx="${px}" cy="${py}" r="${pr}" fill="${lt}"/><circle cx="${px+pr*.3}" cy="${py-pr*.25}" r="${pr}" fill="${dk}" opacity=".35"/><ellipse cx="${px}" cy="${py}" rx="${pr*1.7}" ry="${pr*.35}" fill="none" stroke="${pale}" stroke-width="3" transform="rotate(${r(-25,25)} ${px} ${py})"/>`+hills(250,dk,20)}
+ else if(g==="Horror"){const mx=r(50,150);s=stars(25,0,150)+`<circle cx="${mx}" cy="${r(60,100)}" r="${r(30,42)}" fill="#f1ead2" opacity=".9"/>`+hills(240,"#0a0606",25);const tx=r(30,170);s+=`<path d="M${tx} 245 L${tx+2} 160 M${tx+1} 200 L${tx-25} 170 M${tx+1} 185 L${tx+22} 150 M${tx-12} 183 L${tx-20} 160 M${tx+12} 165 L${tx+30} 160" stroke="#0a0606" stroke-width="4" stroke-linecap="round" fill="none"/>`;for(let i=0;i<ri(2,4);i++){const bx=r(20,180),by=r(30,130);s+=`<path d="M${bx-8} ${by} Q${bx-4} ${by-5} ${bx} ${by} Q${bx+4} ${by-5} ${bx+8} ${by}" stroke="#0a0606" stroke-width="2.5" fill="none"/>`}}
+ else if(g==="Comedy"){s=rays(r(60,140),r(90,160),14,pale,.18);const cols=["#ffd23f","#ff5d73","#3ec1d3","#fff","#7bd389"];for(let i=0;i<45;i++)s+=`<rect x="${r(0,200).toFixed(0)}" y="${r(0,300).toFixed(0)}" width="${r(4,9).toFixed(0)}" height="${r(2,4).toFixed(0)}" fill="${pick(cols)}" transform="rotate(${r(0,180).toFixed(0)} 100 150)" opacity=".9"/>`}
+ else if(g==="Animation"||g==="Family"){const cols=["#ffd23f","#ff7aa2","#7bd3f7","#b8f27c","#fff"];s=`<circle cx="${r(130,175)}" cy="${r(45,75)}" r="22" fill="#ffd23f"/>`;for(let i=0;i<9;i++)s+=`<circle cx="${r(0,200).toFixed(0)}" cy="${r(20,170).toFixed(0)}" r="${r(5,16).toFixed(0)}" fill="${pick(cols)}" opacity=".55"/>`;s+=hills(225,mix(c,-.2),35)+hills(255,mix(c,-.4),25);
+  if(g==="Family")for(let i=0;i<3;i++){const bx=r(30,170),by=r(70,150),col=pick(cols);s+=`<line x1="${bx}" y1="${by+16}" x2="${bx+r(-6,6)}" y2="${by+60}" stroke="#fff" stroke-width="1" opacity=".7"/><ellipse cx="${bx}" cy="${by}" rx="11" ry="14" fill="${col}"/>`}}
+ else if(g==="Superhero"){s=rays(100,r(110,150),16,pale,.22)+`<circle cx="100" cy="130" r="${r(18,30)}" fill="#fff" opacity=".35"/>`+skyline(240,"#0b0f1e",null)}
+ else if(g==="Action"){const cx=r(60,140),cy=r(150,200);let d="";for(let i=0;i<22;i++){const a=i/22*Math.PI*2,rad=i%2?r(25,45):r(60,95);d+=(i?"L":"M")+(cx+rad*Math.cos(a)).toFixed(0)+" "+(cy+rad*Math.sin(a)).toFixed(0)}
+  s=`<path d="${d}Z" fill="#ff9f1c" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="${r(20,30)}" fill="#ffe066"/>`;for(let i=0;i<14;i++){const a=r(0,6.28),l=r(70,130);s+=`<line x1="${cx}" y1="${cy}" x2="${(cx+l*Math.cos(a)).toFixed(0)}" y2="${(cy+l*Math.sin(a)).toFixed(0)}" stroke="#ffe066" stroke-width="${r(1,2.5).toFixed(1)}" opacity=".6"/>`}s+=hills(265,"#120806",10)}
+ else if(g==="Christmas"){s=stars(10,0,120);for(let i=0;i<40;i++)s+=`<circle cx="${r(0,200).toFixed(0)}" cy="${r(0,300).toFixed(0)}" r="${r(1,3).toFixed(1)}" fill="#fff" opacity=".85"/>`;const tx=r(70,130);s+=hills(250,"#f4f7fb",15)+`<path d="M${tx} 120 L${tx-38} 250 L${tx+38} 250Z" fill="#0f5b2c"/><path d="M${tx} 150 L${tx-28} 210 L${tx+28} 210Z" fill="#147a3a"/><circle cx="${tx}" cy="117" r="7" fill="#ffd23f"/>`}
+ else if(g==="Documentary"){s=`<circle cx="${r(40,160)}" cy="${r(60,110)}" r="${r(18,28)}" fill="#fff4c2" opacity=".85"/>`+mountains(200,mix(c,-.25),.9)+mountains(230,mix(c,-.45));for(let y=250;y<300;y+=9)s+=`<path d="M0 ${y} Q25 ${y-5} 50 ${y} T100 ${y} T150 ${y} T200 ${y}" stroke="${pale}" stroke-width="1.5" fill="none" opacity=".5"/>`}
+ else if(g==="Western"){const sx=r(60,140);s=`<circle cx="${sx}" cy="${r(110,150)}" r="${r(40,55)}" fill="#ffb347" opacity=".9"/><path d="M0 220 L30 220 L40 175 L95 175 L105 220 L140 220 L148 195 L180 195 L188 220 L200 220 L200 300 L0 300Z" fill="#3a1c0c"/>`;const cx=r(20,60);s+=`<path d="M${cx} 260 L${cx} 215 M${cx} 240 L${cx-10} 240 L${cx-10} 228 M${cx} 232 L${cx+9} 232 L${cx+9} 222" stroke="#1f3b1a" stroke-width="6" stroke-linecap="round" fill="none"/>`}
+ else if(g==="Crime"||g==="Thriller"){s=`<circle cx="${r(30,170)}" cy="${r(40,90)}" r="${r(14,22)}" fill="#e9eef5" opacity=".7"/>`+skyline(220,"#07090f","#ffd27a");if(g==="Thriller")for(let i=0;i<70;i++){const xx=r(0,200),yy=r(0,300);s+=`<line x1="${xx.toFixed(0)}" y1="${yy.toFixed(0)}" x2="${(xx-4).toFixed(0)}" y2="${(yy+14).toFixed(0)}" stroke="#cfd8e6" stroke-width=".8" opacity=".35"/>`}}
+ else if(g==="Drama"||g==="Musical"){const sx=r(70,130);s=`<path d="M${sx-10} 0 L${sx+10} 0 L${sx+60} 300 L${sx-60} 300Z" fill="#fff6d5" opacity=".18"/><ellipse cx="${sx}" cy="282" rx="60" ry="10" fill="#fff6d5" opacity=".25"/>`;for(let i=0;i<5;i++)s+=`<rect x="${i*9}" y="0" width="9" height="300" fill="${i%2?mix(c,-.35):mix(c,-.15)}"/><rect x="${200-(i+1)*9}" y="0" width="9" height="300" fill="${i%2?mix(c,-.35):mix(c,-.15)}"/>`;s+=`<path d="M0 0 H200 V22 Q100 40 0 22Z" fill="${mix(c,-.45)}"/>`;
+  if(g==="Musical")for(let i=0;i<5;i++){const nx=r(55,145),ny=r(60,200);s+=`<ellipse cx="${nx}" cy="${ny}" rx="6" ry="4.5" fill="#fff" opacity=".8" transform="rotate(-20 ${nx} ${ny})"/><line x1="${nx+5}" y1="${ny-1}" x2="${nx+5}" y2="${ny-26}" stroke="#fff" stroke-width="1.6" opacity=".8"/>`}}
+ else if(g==="Fantasy"){const kx=r(55,145);s=stars(40,0,180)+`<path d="M${r(20,180)} 60 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40Z" fill="#f6f0d0" opacity=".9"/>`+mountains(250,mix(c,-.5))+`<path d="M${kx-35} 250 V185 h10 v-10 h8 v10 h10 V160 h-5 l12 -22 l12 22 h-5 v25 h10 v-10 h8 v10 h10 V250Z" fill="#0d0a1a"/>`}
+ else if(g==="War"){s=`<path d="M${r(20,60)} 300 L${r(80,140)} 0 L${r(110,170)} 0Z" fill="#fffbe0" opacity=".12"/><path d="M${r(140,190)} 300 L${r(40,100)} 0 L${r(70,130)} 0Z" fill="#fffbe0" opacity=".1"/>`+hills(240,"#1a1c10",30)+hills(265,"#0e0f08",15)}
+ else if(g==="Adventure"){s=`<circle cx="${r(40,160)}" cy="${r(50,90)}" r="24" fill="#ffd27a" opacity=".85"/>`+mountains(210,mix(c,-.3))+hills(250,mix(c,-.5),20)+`<path d="M100 300 Q${r(40,80)} 270 ${r(90,120)} 250 T${r(90,130)} 215" stroke="#f3e2b5" stroke-width="4" fill="none" stroke-dasharray="6 5" opacity=".8"/>`}
+ else if(g==="Anime"){s=`<circle cx="${r(70,130)}" cy="${r(100,140)}" r="${r(45,60)}" fill="#ff5a5f" opacity=".85"/>`+hills(250,mix(c,-.45),20);for(let i=0;i<22;i++){const px=r(0,200),py=r(0,280);s+=`<ellipse cx="${px.toFixed(0)}" cy="${py.toFixed(0)}" rx="3.5" ry="2" fill="#ffd1dc" opacity=".85" transform="rotate(${r(0,180).toFixed(0)} ${px.toFixed(0)} ${py.toFixed(0)})"/>`}}
+ else{for(let i=-300;i<300;i+=22)s+=`<path d="M${i} 300 L${i+300} 0 L${i+311} 0 L${i+11} 300Z" fill="${pale}" opacity=".12"/>`}
+ return`<svg class="pic" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bg}${s}</svg>`;
+}
+
+const artCache=new Map();
+const artImg=x=>{const k=x.key+"|"+S.coverBy;let u=artCache.get(k);if(!u){u="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(art(x).replace('<svg class="pic"','<svg xmlns="http://www.w3.org/2000/svg"'));artCache.set(k,u)}return `<img class="pic" src="${u}" alt="" decoding="async">`};
+const LAYOUTS=[["posters","Posters"],["compact","Compact"],["list","List"],["browse","Browse"],["stats","Stats"]];
+const count=fn=>{const m={};items.forEach(x=>{const v=fn(x);m[v]=(m[v]||0)+1});return m};
+const fmtC=count(x=>fmtGroup(x.fc)),genC=count(x=>x.g),locC=count(x=>x.lo),typC=count(x=>x.ty);
+const fmtOrder=["Blu-ray","4K UHD","DVD","VHS","Box set","Other"],locOrder=["R1","R2","R3","R4","S1","S2","S3","C"];
+const genOrder=Object.keys(genC).sort((a,b)=>genC[b]-genC[a]);
+
+const ICON={posters:'<rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="10" rx="1.5"/><path d="M3 17h7M14 17h7M3 21h5M14 21h5"/>',
+ compact:'<rect x="3" y="3" width="5" height="7" rx="1"/><rect x="10" y="3" width="5" height="7" rx="1"/><rect x="17" y="3" width="4" height="7" rx="1"/><rect x="3" y="14" width="5" height="7" rx="1"/><rect x="10" y="14" width="5" height="7" rx="1"/><rect x="17" y="14" width="4" height="7" rx="1"/>',
+ list:'<rect x="3" y="4" width="4" height="5" rx="1"/><rect x="3" y="15" width="4" height="5" rx="1"/><path d="M10 6h11M10 9h7M10 17h11M10 20h7"/>',
+ browse:'<path d="M3 5h18"/><rect x="3" y="8" width="5" height="7" rx="1"/><rect x="10" y="8" width="5" height="7" rx="1"/><rect x="17" y="8" width="4" height="7" rx="1"/><path d="M3 19h18"/>',
+ stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
+function renderTop(){
+ document.getElementById("lnav").innerHTML=LAYOUTS.map(([k,n])=>`<button data-lay="${k}" class="${S.layout===k?"on":""}" aria-pressed="${S.layout===k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ICON[k]}</svg><span>${n}</span></button>`).join("");
+ const act=[["fmt",st.fmt,st.fmt],["type",st.type,st.type],["genre",st.genre,st.genre],["loc",st.loc,st.loc&&LOC[st.loc]],["list",st.list,st.list&&LISTN[st.list]]].filter(a=>a[1]);
+ document.getElementById("active").innerHTML=act.map(([k,v,l])=>`<button class="chip on" data-k="${k}" data-v="${esc(v)}" aria-label="Remove ${esc(l)}">${esc(l)} ✕</button>`).join("")+(act.length>1?`<button class="chip clear" data-clear="1">Clear all</button>`:"");
+ document.getElementById("active").hidden=!act.length;
+ document.getElementById("fcount").textContent=act.length?` · ${act.length}`:"";
+ document.getElementById("openFilt").classList.toggle("pri",act.length>0);
+}
+function renderFilt(){
+ const ch=(list,key,name)=>`<div class="wrap">`+list.map(v=>`<button class="chip${st[key]===v?" on":""}" data-k="${key}" data-v="${esc(v)}">${esc(name(v))}</button>`).join("")+`</div>`;
+ const n=filtered().length;
+ document.getElementById("filtBody").innerHTML=`<div class="grab"></div><h2>Filters</h2>
+ <fieldset class="fs"><legend>Format</legend>${ch(fmtOrder.filter(v=>fmtC[v]),"fmt",v=>`${v} ${fmtC[v]}`)}</fieldset>
+ <fieldset class="fs"><legend>Type</legend>${ch(["Movie","TV","Collection"],"type",v=>`${v} ${typC[v]}`)}</fieldset>
+ <fieldset class="fs"><legend>Genre</legend>${ch(genOrder,"genre",v=>`${v} ${genC[v]}`)}</fieldset>
+ <fieldset class="fs"><legend>My lists</legend>${ch(["fav","seen","unseen"],"list",v=>LISTN[v])}</fieldset>
+ <fieldset class="fs"><legend>Where</legend>${ch(locOrder,"loc",v=>`${LOC[v]} ${locC[v]}`)}</fieldset>
+ <div class="acts sticky"><button class="btn" data-clear="1">Clear all</button><button class="btn pri" id="fDone">Show ${n} title${n===1?"":"s"}</button></div>`}
+function filtered(){
+ const q=st.q.trim().toLowerCase();
+ let r=items.filter(x=>(!q||q.split(/\s+/).every(w=>x.k.includes(w)))&&(!st.fmt||fmtGroup(x.fc)===st.fmt)&&(!st.genre||x.g===st.genre)&&(!st.loc||x.lo===st.loc)&&(!st.type||x.ty===st.type)&&(!st.list||(st.list==="fav"?!!F(x).fav:st.list==="seen"?!!F(x).seen:!F(x).seen)));
+ const s=st.sort;
+ if(s==="title"||s==="titleD"){r.sort((a,b)=>sortKey(a.t).localeCompare(sortKey(b.t),undefined,{numeric:true}));if(s==="titleD")r.reverse()}
+ else r.sort((a,b)=>s==="new"?(b.y||0)-(a.y||0):s==="old"?(a.y||9999)-(b.y||9999):s==="rate"?rate(b)-rate(a):s==="run"?(b.rt||0)-(a.rt||0):locOrder.indexOf(a.lo)-locOrder.indexOf(b.lo)||a.i-b.i);
+ return r;
+}
+function groups(r){
+ const g=S.group;if(g==="none")return[["",r]];
+ const kf={loc:x=>x.l,genre:x=>x.g,format:x=>fmtGroup(x.fc),type:x=>x.ty,decade:x=>x.y?Math.floor(x.y/10)*10+"s":"Unknown year"}[g];
+ const m=new Map();r.forEach(x=>{const k=kf(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
+ let ks=[...m.keys()];
+ if(g==="loc")ks.sort((a,b)=>Object.values(LOC).indexOf(a)-Object.values(LOC).indexOf(b));
+ else if(g==="decade")ks.sort();else if(g==="format")ks.sort((a,b)=>fmtOrder.indexOf(a)-fmtOrder.indexOf(b));else ks.sort((a,b)=>m.get(b).length-m.get(a).length);
+ return ks.map(k=>[k,m.get(k)]);
+}
+const coverHTML=x=>{const u=pUrl(x);return `<div class="cover${u?"":" art"}" style="background-color:${coverCol(x)}">${flagHTML(x)}${S.showRating&&rate(x)?`<span class="star">★ ${rate(x).toFixed(1)}</span>`:""}${u?`<img src="${u}" alt="" loading="lazy" decoding="async">`:(S.coverStyle==="art"?artImg(x)+`<b>${esc(x.t)}</b>`:`<i>${initial(x)}</i><b>${esc(x.t)}</b>`)}</div>`};
+const fmtMin=m=>m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;
+const metaTxt=x=>{const d=tm(x);const m=mins(x);return [x.y,(d&&d.cert)||x.mpa,m?fmtMin(m):""].filter(Boolean).join(" · ")||"—"};
+const flagged=x=>S.showFlag&&/verify/i.test(x.n);
+const V={
+ posters:xs=>`<div class="grid">${xs.map(x=>`<button class="case" data-i="${x.i}"><div class="band ${bandCls(x.fc)}">${esc(x.f)}</div>${coverHTML(x)}<div class="body">${pUrl(x)?`<div class="ttl">${esc(x.t)}</div>`:""}${S.showMeta?`<div class="meta">${esc(metaTxt(x))}</div><div class="meta">${esc(x.g)}</div>`:""}${flagged(x)?'<div class="flag">Needs checking</div>':""}${S.showLoc?`<div class="loc">${esc(x.l)}</div>`:""}</div></button>`).join("")}</div>`,
+ compact:xs=>`<div class="grid compact" style="--size:${Math.max(90,Math.round(S.size*.7))}px">${xs.map(x=>`<button class="case" data-i="${x.i}" title="${esc(x.t)}"><div class="band ${bandCls(x.fc)}">${esc(x.f)}</div>${coverHTML(x)}</button>`).join("")}</div>`,
+ list:xs=>`<div class="list">${xs.map(x=>{const u=pUrl(x);return `<button class="li" data-i="${x.i}"><div class="thumb" style="background:${coverCol(x)}">${u?`<img src="${u}" alt="" loading="lazy" decoding="async">`:(S.coverStyle==="art"?artImg(x):initial(x))}</div><div><div class="ttl">${esc(x.t)}</div>${S.showMeta?`<div class="meta">${esc(metaTxt(x))} · ${esc(x.g)}${S.showRating&&rate(x)?` · ★ ${rate(x).toFixed(1)}`:""}</div>`:""}${flagged(x)?'<div class="flag">Needs checking</div>':""}</div><div class="right"><span class="pill ${bandCls(x.fc)}">${esc(fmtGroup(x.fc))}</span>${S.showLoc?`<br>${esc(x.l)}`:""}</div></button>`}).join("")}</div>`
+,browse:xs=>{const anySeen=xs.some(x=>F(x).seen);const byR=a=>[...a].sort((p,q)=>rate(q)-rate(p));
+  const R=[["Recently added",xs.filter(x=>x.added)],["Favorites",xs.filter(x=>F(x).fav)],["Top rated",byR(xs.filter(x=>rate(x)>=7.8))],anySeen?["Haven't watched yet",byR(xs.filter(x=>!F(x).seen))]:null,
+   ["Newer releases",[...xs].filter(x=>x.y>=2015).sort((p,q)=>q.y-p.y)],["Under 100 minutes",byR(xs.filter(x=>{const m=mins(x);return m&&m<100&&x.ty==="Movie"}))],
+   ["Epics, 2½ hours or more",byR(xs.filter(x=>mins(x)>=150))],["4K Ultra HD",xs.filter(x=>x.fc==="K")],
+   ["Holiday movies",xs.filter(x=>x.g==="Christmas"||/christmas|holiday/.test((tm(x)||{}).kw||""))],
+   ...genOrder.map(g=>[g,byR(xs.filter(x=>x.g===g))]),["TV and series",xs.filter(x=>x.ty==="TV")],["Collections and box sets",xs.filter(x=>x.ty==="Collection")],
+   ["Classics, before 1980",[...xs].filter(x=>x.y&&x.y<1980).sort((p,q)=>p.y-q.y)]].filter(r=>r&&r[1].length>=(r[0]==="Favorites"||r[0]==="Recently added"?1:2));if(!R.length&&xs.length)R.push(["Results",xs]);
+  return `<div class="pick"><div><b>Can't decide?</b><span>Picks from the ${xs.length} title${xs.length===1?"":"s"} showing${anySeen?", unwatched first":""}</span></div><button class="btn" id="pickBtn">Pick for me</button></div>`+
+   R.map(([n,a])=>`<section class="brow"><h3>${esc(n)} <small>${a.length}</small></h3><div class="hs">${a.slice(0,40).map(x=>`<button class="pc" data-i="${x.i}">${coverHTML(x)}${pUrl(x)?`<div class="pt">${esc(x.t)}</div>`:""}</button>`).join("")}</div></section>`).join("")},
+ stats:xs=>{const n=xs.length;const tot=xs.reduce((s,x)=>s+mins(x),0);const sc=xs.map(x=>rate(x)).filter(Boolean);const avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0;
+  const cnt=f=>{const m={};xs.forEach(x=>{const k=f(x);if(k!=null)m[k]=(m[k]||0)+1});return m};
+  const bars=(m,order,act,label=k=>k)=>{const ks=(order||Object.keys(m).sort((a,b)=>m[b]-m[a])).filter(k=>m[k]);const mx=Math.max(1,...ks.map(k=>m[k]));
+   return `<div class="bars">${ks.map(k=>`<button class="bar${act?"":" static"}" ${act?`data-fk="${act}" data-fv="${esc(k)}"`:""}><span class="lb">${esc(label(k))}</span><span class="tr"><i style="width:${(m[k]/mx*100).toFixed(1)}%"></i></span><em>${m[k]}</em></button>`).join("")}</div>`};
+  const dec=cnt(x=>x.y?Math.floor(x.y/10)*10+"s":null);const decO=Object.keys(dec).sort();
+  const seen=xs.filter(x=>F(x).seen).length,fav=xs.filter(x=>F(x).fav).length;
+  const top=[...xs].filter(x=>rate(x)).sort((a,b)=>rate(b)-rate(a)).slice(0,6),long=[...xs].filter(x=>x.ty==="Movie"&&mins(x)).sort((a,b)=>mins(b)-mins(a)).slice(0,5);
+  const dupM={};xs.forEach(x=>{(dupM[x.nt]=dupM[x.nt]||[]).push(x)});const dups=Object.values(dupM).filter(a=>a.length>1);
+  const chk=xs.filter(x=>/verify/i.test(x.n));const old=[...xs].filter(x=>x.y).sort((a,b)=>a.y-b.y)[0];
+  const li=(x,r)=>`<li><button data-i="${x.i}">${esc(x.t)}</button><em>${esc(r)}</em></li>`;
+  return `<div class="kpis"><div class="kpi"><b>${n}</b><span>titles</span></div><div class="kpi"><b>${Math.round(tot/60)}</b><span>hours of viewing</span></div><div class="kpi"><b>${avg?avg.toFixed(1):"—"}</b><span>average score</span></div><div class="kpi"><b>${old?old.y:"—"}</b><span>oldest${old?": "+esc(old.t):""}</span></div></div>
+  <div class="panel"><h3>Watched</h3><div class="prog"><i style="width:${n?(seen/n*100).toFixed(1):0}%"></i></div><span class="meta">${seen} of ${n} watched · ${fav} favorite${fav===1?"":"s"}${db&&assets?"":" · tracking is available to the app's owner"}${seen||fav?"":". Mark titles from their details."}</span></div>
+  <div class="cols"><div class="panel"><h3>Format</h3>${bars(cnt(x=>fmtGroup(x.fc)),fmtOrder,"fmt")}</div><div class="panel"><h3>Where</h3>${bars(cnt(x=>x.lo),locOrder,"loc",k=>LOC[k])}</div></div>
+  <div class="cols"><div class="panel"><h3>Genre</h3>${bars(cnt(x=>x.g),null,"genre")}</div><div class="panel"><h3>Decade</h3>${bars(dec,decO,null)}<h3>Type</h3>${bars(cnt(x=>x.ty),["Movie","TV","Collection"],"type")}</div></div>
+  <div class="cols"><div class="panel"><h3>Highest rated</h3><ul class="mini">${top.map(x=>li(x,"★ "+rate(x).toFixed(1))).join("")}</ul></div><div class="panel"><h3>Longest movies</h3><ul class="mini">${long.map(x=>li(x,Math.floor(mins(x)/60)+"h "+mins(x)%60+"m")).join("")}</ul></div></div>
+  <div class="cols"><div class="panel"><h3>Duplicates <small>${dups.length}</small></h3><ul class="mini">${dups.map(a=>li(a[0],a.map(x=>fmtGroup(x.fc)+", "+x.l).join(" / "))).join("")||"<li>None</li>"}</ul></div>
+  <div class="panel"><h3>Needs checking <small>${chk.length}</small></h3><ul class="mini">${chk.map(x=>li(x,x.l)).join("")||"<li>None</li>"}</ul></div></div>`}
+};
+function render(){
+ const r=filtered();
+ document.getElementById("count").textContent=r.length===items.length?`  ${items.length}`:`  ${r.length} of ${items.length}`;
+ const m=document.getElementById("main");
+ if(!r.length){m.innerHTML=`<div class="empty">No matches.<br><br><button class="chip clear" id="reset">Clear search and filters</button></div>`;return}
+ m.innerHTML=(S.layout==="browse"||S.layout==="stats")?V[S.layout](r):groups(r).map(([k,xs])=>(k?`<h3>${esc(k)} <small>${xs.length}</small></h3>`:"")+V[S.layout](xs)).join("");
+ save();
+}
+function update(){renderTop();render()}
+
+/* events */
+const q=document.getElementById("q"),sort=document.getElementById("sort");
+sort.value=st.sort;
+let qT;q.addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{st.q=q.value;render()},140)});
+sort.addEventListener("change",()=>{st.sort=sort.value;render()});
+const filt=document.getElementById("filt");
+document.getElementById("openFilt").addEventListener("click",()=>{renderFilt();filt.showModal()});
+filt.addEventListener("click",e=>{if(e.target===filt||e.target.id==="fDone"){filt.close();return}const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.clear){st.fmt=st.genre=st.loc=st.type=st.list=null}else if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;st[k]=st[k]===v?null:v}else return;update();renderFilt()});
+document.getElementById("lnav").addEventListener("click",e=>{const b=e.target.closest("button[data-lay]");if(!b)return;S.layout=b.dataset.lay;update();window.scrollTo({top:0})});
+document.querySelector("header").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.clear){st.fmt=st.genre=st.loc=st.type=st.list=null;update();return}
+ if(b.dataset.k){const k=b.dataset.k,v=b.dataset.v;st[k]=st[k]===v?null:v;update()}});
+document.getElementById("main").addEventListener("click",e=>{
+ if(e.target.id==="reset"){st.fmt=st.genre=st.loc=st.type=st.list=null;st.q="";q.value="";update();return}
+ const bar=e.target.closest(".bar[data-fk]");if(bar){st[bar.dataset.fk]=bar.dataset.fv;S.layout="posters";update();window.scrollTo({top:0});return}
+ if(e.target.closest("#pickBtn")){pickOne();return}
+ const c=e.target.closest("[data-i]");if(c)openDetail(items[+c.dataset.i])});
+const toast=msg=>{const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
+
+/* Nuvio + TV */
+const nuvioUrl=x=>{const d=tm(x);return d&&/^\d+$/.test(d.id)?`nuvio://tmdb/${d.k==="tv"?"series":"movie"}/${d.id}`:""};
+const tvUrl=x=>{const d=tm(x);const h=(S.tvHook||"").trim();if(!d||!/^\d+$/.test(d.id)||!/^https?:\/\/[^\s"'<>]+$/.test(h))return "";return h+(h.includes("?")?"&":"?")+"type="+(d.k==="tv"?"series":"movie")+"&tmdb="+d.id};
+
+/* pick for me */
+function pickOne(){const r=filtered();if(!r.length)return;const un=r.filter(x=>!F(x).seen);const pool=un.length?un:r;const x=pool[Math.floor(Math.random()*pool.length)];openDetail(x,true)}
+
+/* detail sheet */
+const dlg=document.getElementById("dlg");let cur=null;
+let detailPick=false;
+function openDetail(x,pick=false){cur=x;detailPick=pick;const u=pUrl(x);const d=tm(x);const f=F(x);
+ const dir=d?d.crew.filter(c=>/Director|Creator/.test(c[1]||"")).map(c=>c[0]).join(", "):x.d;
+ const sc=d&&d.sc?`★ ${(+d.sc/10).toFixed(1)}`:(x.im?`★ ${x.im.toFixed(1)}`:"");
+ const meta=[d&&d.rel?d.rel.slice(-4):x.y,(d&&d.cert)||x.mpa,mins(x)?fmtMin(mins(x)):""].filter(Boolean).map(esc).join(" · ");
+ const canUp=!!(db&&assets);const nv=nuvioUrl(x),tv=tvUrl(x);
+ const qs=encodeURIComponent(clean(x.t)+(x.y?" "+x.y:""));
+ const people=(h,a)=>a&&a.length?`<h4>${h}</h4><ul class="people">${a.map(([n,c])=>`<li><b>${esc(n)}</b>${c?`<span>${esc(c)}</span>`:""}</li>`).join("")}</ul>`:"";
+ const kw=d&&d.kw?`<h4>Keywords</h4><div class="wrap kw">${d.kw.split(",").filter(Boolean).map(k=>`<button class="chip" data-kw="${esc(k)}">${esc(k)}</button>`).join("")}</div>`:"";
+ const shelf=[["Format",x.f],["Where",x.l],["Type",x.ty],["Notes",x.n]].filter(r=>r[1]);
+ document.getElementById("dlBody").innerHTML=`<div class="grab"></div>
+ <div class="dhead"><div class="dposter" style="background:${coverCol(x)}">${u?`<img src="${u}" alt="">`:(S.coverStyle==="art"?artImg(x):initial(x))}</div>
+  <div class="dinfo"><h2>${esc(x.t)}</h2><div class="meta">${meta}</div>${sc?`<div class="dscore">${sc}<small>${d&&d.sc?"TMDB":"approx."}</small></div>`:""}<div class="meta">${esc(d&&d.gen?d.gen.replace(/,/g,", "):x.g)}</div>${dir?`<div class="meta">${d&&d.k==="tv"?"Created by":"Directed by"} ${esc(dir)}</div>`:""}</div></div>
+ ${nv||tv?`<div class="acts play">${tv?`<a class="btn pri" href="${esc(tv)}" target="_blank" rel="noopener">Play on TV</a>`:""}${nv?`<a class="btn${tv?"":" pri"}" href="${esc(nv)}">Open in Nuvio</a>`:""}</div>`:""}
+ ${x.added&&db?`<div class="acts"><button class="btn" id="rmAdd">Remove from collection</button></div>`:""}${canUp?`<div class="acts"><button class="btn tog${f.fav?" on":""}" id="tFav" aria-pressed="${!!f.fav}">${f.fav?"Favorite ✓":"Favorite"}</button><button class="btn tog${f.seen?" on":""}" id="tSeen" aria-pressed="${!!f.seen}">${f.seen?"Watched ✓"+(f.src==="app"?" · not on Trakt yet":"")+(f.date?" · "+new Date(f.date+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):""):"Watched today"}</button></div>`:""}
+ ${d&&d.tag?`<p class="tag">${esc(d.tag)}</p>`:""}${d&&d.ov?`<p class="ov">${esc(d.ov)}</p>`:""}
+ ${d?people("Cast",d.cast)+people("Crew",d.crew):(x.cast?`<h4>Starring</h4><p>${esc(x.cast)}</p>`:"")}${kw}
+ <h4>On your shelf</h4><dl>${shelf.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+ <div class="links">${d?`<a href="https://www.themoviedb.org/${d.k==="tv"?"tv":"movie"}/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">TMDB: trailers, photos, reviews ↗</a>`:`<a href="https://www.themoviedb.org/search?query=${encodeURIComponent(clean(x.t))}" target="_blank" rel="noopener">Find on TMDB ↗</a>`}<a href="https://www.imdb.com/find/?q=${qs}" target="_blank" rel="noopener">IMDb ↗</a>${d&&/^\d+$/.test(d.id)?`<a href="https://trakt.tv/search/tmdb/${d.id}?id_type=${d.k==="tv"?"show":"movie"}" target="_blank" rel="noopener">Trakt ↗</a>`:`<a href="https://trakt.tv/search?query=${encodeURIComponent(clean(x.t))}" target="_blank" rel="noopener">Trakt ↗</a>`}</div>
+ <div class="acts">${pick?`<button class="btn" id="pickAgain">Pick another</button>`:""}${canUp?`<button class="btn" id="upOne">${posters[x.key]?"Replace image":"Add image"}</button>${posters[x.key]?`<button class="btn" id="rmOne">Remove image</button>`:""}`:""}<button class="btn pri" id="cl">Close</button></div>`;
+ if(!dlg.open)dlg.showModal();dlg.querySelector(".sheet").scrollTop=0}
+dlg.addEventListener("click",async e=>{
+ if(e.target.id==="rmAdd"&&cur&&cur.added&&db){if(!e.target.dataset.sure){e.target.dataset.sure="1";e.target.textContent="Tap again to remove";return}try{await db.collection("added").doc(cur.added).delete();dlg.close();toast("Removed")}catch(err){toast("Couldn't remove that")}return}
+ if(e.target.id==="pickAgain"){dlg.close();pickOne();return}
+ if((e.target.id==="tFav"||e.target.id==="tSeen")&&cur&&db){const k=e.target.id==="tFav"?"fav":"seen";const f={...F(cur)};f[k]=!f[k];if(k==="seen"){f.date=f.seen?new Date().toISOString().slice(0,10):"";f.src=f.seen?"app":""}const prev=flags[cur.key];flags[cur.key]=f;
+  openDetail(cur,detailPick);render();
+  try{if(f.fav||f.seen)await db.collection("flags").doc(cur.key).set({fav:!!f.fav,seen:!!f.seen,title:cur.t,...(f.seen&&f.date?{date:f.date}:{}),...(f.src?{source:f.src}:{})});else await db.collection("flags").doc(cur.key).delete()}catch(err){flags[cur.key]=prev;toast("Couldn't save that");render()}return}
+ const kb=e.target.closest("[data-kw]");if(kb){q.value=kb.dataset.kw;st.q=kb.dataset.kw;dlg.close();update();window.scrollTo({top:0});return}
+ if(e.target===dlg||e.target.id==="cl")dlg.close();
+ if(e.target.id==="upOne")document.getElementById("oneFile").click();
+ if(e.target.id==="rmOne"&&cur){const old=posters[cur.key];try{await db.collection("posters").doc(cur.key).delete();delete posters[cur.key];if(old)assets.delete(old).catch(()=>{});toast("Image removed");openDetail(cur,detailPick);render()}catch(err){toast("Couldn't remove image")}}});
+
+async function shrink(file){
+ try{const bmp=await createImageBitmap(file);const sc=Math.min(1,600/bmp.width);const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.85))}catch(e){return file}}
+async function attach(x,file){
+ const old=posters[x.key];const r=await assets.upload(await shrink(file));
+ await db.collection("posters").doc(x.key).set({asset:r.id,title:x.t});posters[x.key]=r.id;
+ if(old&&old!==r.id&&!items.some(o=>o.key!==x.key&&posters[o.key]===old))assets.delete(old).catch(()=>{});
+}
+document.getElementById("oneFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f||!cur)return;
+ toast("Uploading…");try{await attach(cur,f);toast("Image saved");openDetail(cur,detailPick);render()}catch(err){toast("Upload failed – try a smaller image")}});
+document.getElementById("manyFiles").addEventListener("change",async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;
+ let ok=0,miss=[];toast(`Matching ${fs.length} images…`);
+ for(const f of fs){const name=norm(f.name.replace(/\.[^.]+$/,"").replace(/[\(\[]?\b(19|20)\d\d\b[\)\]]?/g," "));
+  const x=items.find(o=>o.nt===name)||items.find(o=>norm(sortKey(clean(o.t)))===name)||items.find(o=>name.length>3&&o.nt.startsWith(name));
+  if(!x){miss.push(f.name);continue}
+  try{await attach(x,f);ok++}catch(err){miss.push(f.name)}}
+ render();toast(`Added ${ok} image${ok===1?"":"s"}${miss.length?` · ${miss.length} not matched`:""}`);
+ if(miss.length)document.getElementById("missList").textContent="Not matched: "+miss.join(", ")});
+
+/* image-sheet import: a screenshot holding a grid of images, sliced by a manifest saved at imports/current */
+document.getElementById("sheetFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ if(!db||!assets){toast("Image import needs the app's owner or an editor");return}
+ try{const snap=await db.doc("imports/current").get();const m=snap.exists?snap.data():null;
+  if(!m||!Array.isArray(m.keys)||!(m.vw>0)||!(m.cols>0)){toast("No image import is waiting");return}
+  const bmp=await createImageBitmap(f);const sc=bmp.width/m.vw,pad=+m.pad||0;let ok=0;toast(`Importing ${m.keys.length} images…`);
+  for(let i=0;i<m.keys.length;i++){const x=items.find(o=>o.key===m.keys[i]);if(!x)continue;
+   const col=i%m.cols,row=Math.floor(i/m.cols);const sx=(m.x+col*m.cw+pad)*sc,sy=(m.y+row*m.ch+pad)*sc,sw=(m.cw-2*pad)*sc,sh=(m.ch-2*pad)*sc;
+   const c=document.createElement("canvas");c.width=Math.round(sw);c.height=Math.round(sh);c.getContext("2d").drawImage(bmp,sx,sy,sw,sh,0,0,c.width,c.height);
+   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9));if(!blob)continue;
+   try{await attach(x,blob);ok++}catch(err){}}
+  await db.doc("imports/current").delete();render();toast(`Imported ${ok} image${ok===1?"":"s"}`);
+ }catch(err){toast("Image import failed")}});
+
+/* customize sheet */
+const cust=document.getElementById("cust");
+const ACC=["#1660d8","#c62f2f","#1f8a70","#7a4fd0","#d08a10","#c2447a","#222831"];
+function renderCust(){
+ const opt=(v,l,cv)=>`<option value="${v}"${cv===v?" selected":""}>${l}</option>`;
+ const n=Object.keys(posters).length;
+ document.getElementById("custBody").innerHTML=`<div class="grab"></div><h2>Customize</h2>
+ <fieldset class="fs"><legend>Layout</legend><div class="seg" id="cLay">${LAYOUTS.map(([k,l])=>`<button data-lay="${k}" class="${S.layout===k?"on":""}">${l}</button>`).join("")}</div></fieldset>
+ <fieldset class="fs"><legend>Group by <small class="meta">(Posters, Compact and List)</small></legend><select id="cGroup" style="width:100%">${[["none","No grouping"],["loc","Location"],["genre","Genre"],["format","Format"],["decade","Decade"],["type","Type"]].map(([v,l])=>opt(v,l,S.group)).join("")}</select></fieldset>
+ <fieldset class="fs"><legend>Card size</legend><input type="range" id="cSize" min="110" max="240" step="10" value="${S.size}" aria-label="Card size"></fieldset>
+ <fieldset class="fs"><legend>Theme</legend><div class="seg" id="cTheme">${[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button data-th="${k}" class="${S.theme===k?"on":""}">${l}</button>`).join("")}</div></fieldset>
+ <fieldset class="fs"><legend>Accent colour</legend><div class="sw" id="cAcc">${ACC.map(c=>`<button data-acc="${c}" class="${S.accent===c?"on":""}" style="background:${c}" aria-label="Accent ${c}"></button>`).join("")}</div></fieldset>
+ <fieldset class="fs"><legend>Covers without an image</legend><div class="seg" id="cSty">${[["art","Artwork"],["plain","Plain"]].map(([k,l])=>`<button data-sty="${k}" class="${S.coverStyle===k?"on":""}">${l}</button>`).join("")}</div></fieldset>
+ <fieldset class="fs"><legend>Colour covers by</legend><div class="seg" id="cCov">${[["genre","Genre"],["format","Format"]].map(([k,l])=>`<button data-cov="${k}" class="${S.coverBy===k?"on":""}">${l}</button>`).join("")}</div></fieldset>
+ <fieldset class="fs"><legend>Show on cards</legend>${[["showRating","IMDb rating"],["showMeta","Year, rating, runtime, genre"],["showLoc","Location"],["showFlag","\"Needs checking\" tags"]].map(([k,l])=>`<label class="ck"><input type="checkbox" data-show="${k}"${S[k]?" checked":""}> ${l}</label>`).join("")}</fieldset>
+ <fieldset class="fs"><legend>Play on TV</legend><input id="cHook" type="url" inputmode="url" placeholder="http://192.168.1.104/api/webhook/movies-to-tv" value="${esc(S.tvHook||"")}" style="width:100%;font:16px Inter;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px"><p class="note">Your Home Assistant webhook. When set, each movie gets a Play on TV button that opens it in Nuvio on your TV. Works on your home Wi-Fi.</p></fieldset>
+ <fieldset class="fs"><legend>Images</legend>${db&&assets?`<button class="btn" id="bulk" style="width:100%">Upload many images</button><p class="note">${n} of ${items.length} titles have your own image. Use any picture you like — a poster, a still, a photo of your own case. Name each file after its movie (like "Inception.jpg" or "The Dark Knight (2008).png") and they'll match automatically. Images are saved to this app on every device.</p><p class="note" id="missList"></p>`:`<p class="note">Image uploads are available to the app's owner and editors.</p>`}</fieldset>
+ <div class="acts"><button class="btn" id="cReset">Reset look</button><button class="btn pri" id="cDone">Done</button></div>`}
+document.getElementById("openCust").addEventListener("click",()=>{renderCust();cust.showModal()});
+cust.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===cust){cust.close();return}if(!b)return;
+ if(b.dataset.lay)S.layout=b.dataset.lay;else if(b.dataset.th)S.theme=b.dataset.th;else if(b.dataset.acc)S.accent=b.dataset.acc;else if(b.dataset.cov)S.coverBy=b.dataset.cov;else if(b.dataset.sty)S.coverStyle=b.dataset.sty;
+ else if(b.id==="cReset")S={...DEF,tvHook:S.tvHook};else if(b.id==="cDone"){cust.close();return}else if(b.id==="bulk"){document.getElementById("manyFiles").click();return}else return;
+ applyLook();update();renderCust()});
+cust.addEventListener("input",e=>{const t=e.target;if(t.id==="cHook"){S.tvHook=t.value.trim();save();return}
+ if(t.id==="cSize"){S.size=+t.value;applyLook();render()}else if(t.id==="cGroup"){S.group=t.value;render()}else if(t.dataset.show){S[t.dataset.show]=t.checked;render()}});
+
+applyLook();update();
+fetch("data.json").then(r=>r.ok?r.json():{}).then(j=>{if(!j||typeof j!=="object")return;T=j;
+ items.forEach(x=>{const d=T[x.i];if(d&&typeof d==="object")x.k+=" "+[d.ov,d.tag,d.gen,d.kw,...(d.cast||[]).flat(),...(d.crew||[]).map(c=>c[0])].join(" ").toLowerCase()});render()}).catch(()=>{});
+
+/* connect saved posters */
+(async()=>{if(!(window.claude&&claude.use))return;
+ try{[db,assets]=await Promise.all([claude.use("db"),claude.use("assets")])}catch(e){db=assets=null}
+ if(!db)return;
+ const timer=setTimeout(()=>toast("Saved images can't be reached yet"),10000);
+ db.collection("flags").onSnapshot(s=>{const p={};s.docs.forEach(d=>{const v=d.data();if(v)p[d.id]={fav:!!v.fav,seen:!!v.seen,date:v.date||"",src:v.source||""}});flags=p;render()},()=>{});
+ db.collection("posters").onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);
+  const p={};snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.asset==="string")p[d.id]=v.asset});posters=p;render()},
+  ()=>{clearTimeout(timer)});
+})();
+
+/* swipe down to close sheets */
+document.querySelectorAll("dialog").forEach(dl=>{let y0=null,dy=0,go=false;const sh=()=>dl.querySelector(".sheet");
+const top=()=>dl.scrollTop<=0&&(!sh()||sh().scrollTop<=0);
+dl.addEventListener("touchstart",e=>{if(e.touches.length!==1||innerWidth>600||!top()){y0=null;return}y0=e.touches[0].clientY;dy=0;go=false},{passive:true});
+dl.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>8&&top()){go=true;if(e.cancelable)e.preventDefault();dl.style.transition="none";dl.style.transform="translateY("+dy+"px)"}else if(dy<=0&&go){dl.style.transform="";go=false}},{passive:false});
+const end=()=>{if(y0==null)return;const close=go&&dy>110;dl.style.transition="transform .18s ease-out";if(close){dl.style.transform="translateY(100%)";setTimeout(()=>{dl.close();dl.style.transform="";dl.style.transition=""},170)}else{dl.style.transform="";setTimeout(()=>{dl.style.transition=""},200)}y0=null;go=false};
+dl.addEventListener("touchend",end);dl.addEventListener("touchcancel",end)});
+
+/* add a movie */
+const BASE=items.length;let sampleFn=null;
+function addItem(id,v){const i=items.length,t=v.t||"",y=v.y||null;const n=v.n||"";
+ items.push({i,t,y,f:FMT[v.fc]||"Blu-ray",fc:v.fc||"B",ty:TYP[v.ty]||"Movie",g:v.g||"Unsorted",l:LOC[v.lo],lo:v.lo||"",n,d:v.d||"",rt:v.rt?+v.rt:null,mpa:"",im:null,cast:v.cast||"",added:id,
+  key:slug(clean(t))+"-"+(y||"x"),nt:norm(clean(t)),k:(t+" "+n+" "+(v.g||"")+" "+(v.d||"")+" "+(v.cast||"")).toLowerCase()})}
+const addDlg=document.getElementById("add"),addBody=document.getElementById("addBody");
+const opt=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===sel?" selected":""}>${esc(v)}</option>`).join("");
+function renderAdd(v={}){const g=Object.keys(GCOL);
+ addBody.innerHTML=`<h2>Add a movie</h2>
+ <div class="acts"><button class="btn pri" id="scanBtn" ${sampleFn?"":"hidden"}>Take a photo of the cover</button><button class="btn" id="scanPickBtn" ${sampleFn?"":"hidden"}>Choose a photo</button></div>
+ <p class="hint" id="scanMsg">${sampleFn?"Take a photo of the case front and Claude fills in the details. You can edit before saving.":"Type the title below."}</p>
+ <label for="aT">Title</label><input id="aT" value="${esc(v.t||"")}" autocomplete="off">
+ <div class="two"><div><label for="aY">Year</label><input id="aY" inputmode="numeric" maxlength="4" value="${v.y||""}"></div>
+ <div><label for="aF">Format</label><select id="aF">${opt(FMT,v.fc||"B")}</select></div></div>
+ <div class="two"><div><label for="aG">Genre</label><select id="aG">${opt(Object.fromEntries(g.map(x=>[x,x])),g.includes(v.g)?v.g:"Family")}</select></div>
+ <div><label for="aL">Shelf</label><select id="aL">${opt(LOC,v.lo||"R1")}</select></div></div>
+ <div class="two"><div><label for="aTy">Type</label><select id="aTy">${opt(TYP,v.ty||"M")}</select></div>
+ <div><label for="aD">Director</label><input id="aD" value="${esc(v.d||"")}"></div></div>
+ <label for="aC">Cast</label><input id="aC" value="${esc(v.cast||"")}">
+ <div class="acts"><button class="btn pri" id="aSave">Add to collection</button><button class="btn" id="aCancel">Cancel</button></div>
+ <p class="hint">Posters and TMDB details can be added afterwards from the movie's page.</p>`}
+document.getElementById("openAdd").addEventListener("click",()=>{if(!db){toast("Adding is available to the app's owner");return}renderAdd();addDlg.showModal()});
+async function shrinkScan(file){let im;try{im=await createImageBitmap(file)}catch(e){im=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),g=new Image();g.onload=()=>res(g);g.onerror=()=>rej(new Error("unreadable photo"));g.src=u})}
+ const w=im.width||im.naturalWidth,h=im.height||im.naturalHeight;const s=Math.min(1,1024/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("couldn't prepare photo")),"image/jpeg",.85))}
+addBody.addEventListener("click",async e=>{const id=e.target.id;
+ if(id==="aCancel"){addDlg.close();return}
+ if(id==="scanBtn"){document.getElementById("scanFile").click();return}if(id==="scanPickBtn"){document.getElementById("scanPick").click();return}
+ if(id==="aSave"){const t=document.getElementById("aT").value.trim();if(!t){toast("Enter a title");return}
+  const y=parseInt(document.getElementById("aY").value)||null;const v={t,y,fc:aF.value,g:aG.value,lo:aL.value,ty:aTy.value,d:aD.value.trim(),cast:aC.value.trim()};
+  const did=slug(t)+"-"+(y||"x");if(items.some(x=>x.key===did&&x.i<BASE||x.added===did)){toast("That one is already in your collection");return}
+  try{await db.collection("added").doc(did).set(v);addDlg.close();toast("Added "+t)}catch(err){toast("Couldn't save that")}}});
+const onScan=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!sampleFn)return;const m=document.getElementById("scanMsg");m.textContent="Reading the cover…";
+ try{const blob=await shrinkScan(f);const r=await sampleFn(`This photo shows the front of a physical movie or TV disc case. Identify it. Reply with ONLY a JSON object: {"title":string,"year":number or null,"format":"Blu-ray"|"4K UHD"|"DVD"|"Box set" (from the case),"genre":one of ${Object.keys(GCOL).join(", ")},"director":string,"cast":"up to 4 lead actors, comma separated"}. Use "" for anything you are not sure about. Do not guess a title you cannot read or recognize: use "".`,{images:[blob],modelTier:"quick"});
+  const j=JSON.parse((r.text.match(/\{[\s\S]*\}/)||["{}"])[0]);
+  if(!j.title){m.textContent="Couldn't read that cover. Try a closer photo or type the title.";return}
+  const fc={"Blu-ray":"B","4K UHD":"K","DVD":"D","Box set":"X"}[j.format]||"B";
+  renderAdd({t:j.title,y:j.year,fc,g:j.genre,d:j.director,cast:j.cast});document.getElementById("scanMsg").textContent="Check the details, then save."}
+ catch(err){const why=String((err&&(err.code||err.message))||err).slice(0,80);m.textContent=err&&err.code==="not_granted"?"Scanning wasn't allowed. Type the title instead.":"Scan failed ("+why+"). Try Choose a photo, or type the title."}};
+document.getElementById("scanFile").addEventListener("change",onScan);document.getElementById("scanPick").addEventListener("change",onScan);
+(async()=>{if(!(window.claude&&claude.use))return;try{const s=await claude.use("sample");if(s&&s.limits&&(await s.limits()).images)sampleFn=s}catch(e){}})();
+(async()=>{if(!(window.claude&&claude.use))return;let d2=null;try{d2=await claude.use("db")}catch(e){}if(!d2)return;
+ d2.collection("added").onSnapshot(s=>{items.length=BASE;s.docs.forEach(d=>{const v=d.data();if(v&&v.t)addItem(d.id,v)});render()},()=>{})})();
+}
+</script>
+</body>
+</html>
