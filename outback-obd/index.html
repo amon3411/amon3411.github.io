@@ -347,7 +347,7 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
   <label class="sr"><span>Fuel price ($ per <span class="pu">gallon</span>)</span><input class="in" type="number" step="0.01" data-c="price"></label></div>
  <p class="small" style="margin:4px 0 0">Airflow-based mpg is an estimate. If it reads 10% higher than your fill-up math, set calibration to 90.</p>
  <h3 class="sh">Screen</h3>
- <label class="sw"><input type="checkbox" data-c="awake"> Keep the screen on while showing live data (recommended: Chrome pauses readings when the screen sleeps)</label><div class="small" id="awakeNote"></div>
+ <label class="sw"><input type="checkbox" data-c="awake"> Keep the screen on while showing live data (recommended: readings stop when the screen locks or you leave this app. Recording pauses there and the app reconnects when you return)</label><div class="small" id="awakeNote"></div>
  <h3 class="sh">Data</h3>
  <label class="sw"><input type="checkbox" data-c="autoOdo"> Add each drive’s miles to the odometer</label>
  <div class="row" style="justify-content:flex-start;margin-top:6px"><button id="cReset">Reset settings</button><button id="cClearM">Clear service history</button></div>
@@ -613,7 +613,7 @@ function buzz(){if(cfg.vib)try{navigator.vibrate?.([300,120,300,120,300])}catch(
 let wl=null,driveOn=false;async function wake(){const want=(driveOn||cfg.awake&&(source==='live'||source==='demo'))&&document.visibilityState==='visible';
  try{if(want&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!want&&wl){await wl.release();wl=null}$('#awakeNote').textContent=''}
  catch(e){wl=null;if(cfg.awake)$('#awakeNote').textContent='Keeping the screen on isn’t allowed in this view.'}}
-document.addEventListener('visibilitychange',wake);
+document.addEventListener('visibilitychange',()=>{wake();if(document.visibilityState==='visible'&&source==='none'&&!connecting&&autoOK())autoConnect()});
 let rq=0,lastH=0,tileSig='',tref={};
 function render(){checkAlerts();if(!rq)rq=requestAnimationFrame(draw)}
 let lowSince=0;function lowV(){const low=cur.rpm>500&&cur.volt!=null&&cur.volt<cfg.voltLow&&source!=='log';if(!low){lowSince=0;return false}if(!lowSince)lowSince=Date.now();return Date.now()-lowSince>20000}
