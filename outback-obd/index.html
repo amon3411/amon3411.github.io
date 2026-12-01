@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" id="tc" content="#ffffff">
-<title>Outback OBD Monitor</title>
+<title>OBD Car Reader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -49,11 +49,6 @@ svg.i{width:18px;height:18px;flex:none}
 .wrap{display:grid;gap:16px;padding:16px max(3vw,14px) 48px;grid-template-columns:minmax(0,1fr);max-width:1400px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .view{display:none}.view.on{display:block}
-.mxg{margin:16px 2px 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
-.mxi{margin-bottom:8px}
-.mxl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.mxb{font-size:12px;padding:6px 10px}
-.mxi p{margin:4px 0 0}
 .sec{padding:18px;margin-top:16px}.sec:first-child{margin-top:0}
 .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .hd h2{font:600 16px Inter,sans-serif}.sub{font-size:13px;color:var(--mute)}
@@ -218,7 +213,7 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
 <header class="bar">
  <div class="barIn">
   <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></div>
-   <div><h1>Outback OBD</h1><input class="veh" id="veh" aria-label="Vehicle" value="2001 Subaru Outback, automatic"></div></div>
+   <div><h1>OBD Car Reader</h1><input class="veh" id="veh" aria-label="Vehicle" value="My car"></div></div>
   <span class="pill" id="pill"><i></i><span id="pillT">Not connected</span></span>
   <div class="acts">
    <button id="bUsb"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v14M8 7l4-4 4 4M7 13v2a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3"/><circle cx="12" cy="20" r="1.5"/></svg>USB</button>
@@ -234,7 +229,6 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
   <button role="tab" data-t="dash" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg>Dashboard</button>
   <button role="tab" data-t="health" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Health</button>
   <button role="tab" data-t="maint" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Maintenance</button>
-  <button role="tab" data-t="manuals" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Manuals</button>
   <button role="tab" data-t="trip" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>Trip &amp; log</button>
  </nav></div>
 <div class="alert" id="alert" role="alert"><div id="alertT"></div></div>
@@ -268,28 +262,16 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
   <div class="view" id="v-maint">
    <div class="card sec"><div class="hd"><h2>Your car</h2></div>
     <div class="form">
-     <label class="f">Engine<select class="in" id="eng"><option value="h4">2.5L flat-4 (EJ25)</option><option value="h6">3.0L flat-6 (H6)</option></select></label>
+     <label class="f">Engine<select class="in" id="eng"><option value="h4">4-cylinder</option><option value="h6">6-cylinder</option></select></label>
      <label class="f">Odometer (miles)<input class="in" id="odo" type="number" inputmode="numeric" placeholder="e.g. 186000"></label>
      <label class="f" style="grid-column:1/-1">Notes for Claude<textarea class="in" id="notes"></textarea></label>
     </div></div>
-   <div class="card sec"><div class="hd"><div><h2>Service schedule</h2><div class="sub">Suggested intervals for a high-mileage Outback. Edit them to match your manual. Saved in this browser.</div></div></div>
+   <div class="card sec"><div class="hd"><div><h2>Service schedule</h2><div class="sub">Typical intervals. Edit them to match your owner’s manual. Saved in this browser.</div></div></div>
     <table class="mt"><thead><tr><th>Item</th><th class="r">Every (mi)</th><th class="r">Last done</th><th class="r">Status</th><th></th></tr></thead><tbody id="mtb"></tbody></table></div>
-   <div class="card sec"><div class="hd"><div><h2>Tune-up tweaks</h2><div class="sub">What actually helps an older naturally aspirated Subaru, and what the app watches for each.</div></div></div>
+   <div class="card sec"><div class="hd"><div><h2>Tune-up tweaks</h2><div class="sub">What actually helps an older naturally aspirated engine, and what the app watches for each.</div></div></div>
     <div class="tips" id="tips"></div></div>
   </div>
   <!-- TRIP -->
-  <div class="view" id="v-manuals">
-   <div class="card sec"><div class="hd"><h2>2001 Outback manuals</h2></div>
-    <p class="small">Search the topics, then tap a page to open it in your own copy of the manual. The PDFs stay on this device for this visit only and are not uploaded anywhere.</p>
-    <div class="form">
-     <label class="f">Search<input class="in" id="mxq" type="search" placeholder="oil, coolant, fuse, jump start…" autocomplete="off"></label>
-     <label class="f">Owner’s manual PDF<input class="in" id="mxOwner" type="file" accept="application/pdf"></label>
-     <label class="f">Warranty &amp; maintenance booklet PDF<input class="in" id="mxWarr" type="file" accept="application/pdf"></label>
-    </div>
-    <p class="small" id="mxSt">No PDFs loaded yet. Pages open once you load the matching file.</p>
-   </div>
-   <div class="card sec" id="mxList"></div>
-  </div>
   <div class="view" id="v-trip">
    <div class="card sec"><div class="hd"><div><h2>This trip</h2><div class="sub" id="tripSub">Starts when data starts.</div></div><button id="bTripReset">Reset trip</button></div>
     <div class="stats" id="stats"></div></div>
@@ -338,10 +320,10 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
  <label class="sw"><input type="checkbox" data-c="sound"> Beep when coolant goes critical</label>
  <label class="sw"><input type="checkbox" data-c="vib"> Vibrate when coolant goes critical (Android)</label>
  <h3 class="sh">Connection</h3>
- <div class="sg"><label class="sr">OBD protocol<select class="in" data-c="proto"><option value="0">Automatic</option><option value="3">ISO 9141-2 (most 1996–2004 Subarus)</option><option value="4">ISO 14230 KWP, slow init</option><option value="5">ISO 14230 KWP, fast init</option><option value="6">CAN 11-bit 500k (2006+)</option></select></label></div>
+<div class="sg"><label class="sr">OBD protocol<select class="in" data-c="proto"><option value="0">Automatic</option><option value="3">ISO 9141-2 (common on 1996–2004 cars)</option><option value="4">ISO 14230 KWP, slow init</option><option value="5">ISO 14230 KWP, fast init</option><option value="6">CAN 11-bit 500k (2006+)</option></select></label></div>
  <label class="sw"><input type="checkbox" data-c="autoUsb"> Connect to the USB adapter automatically when it’s plugged in or the app opens</label>
  <label class="sw"><input type="checkbox" data-c="fast"> Fast mode: only rpm, coolant, speed, load and airflow, for quicker updates</label>
- <p class="small" style="margin:4px 0 0">Protocol changes apply on the next connect. Picking ISO 9141-2 skips the auto-search and connects faster on your Outback.</p>
+<p class="small" style="margin:4px 0 0">Protocol changes apply on the next connect. Picking ISO 9141-2 skips the auto-search and connects faster on pre-2004 cars.</p>
  <h3 class="sh">Fuel</h3>
  <div class="sg"><label class="sr">Economy calibration (%)<input class="in" type="number" step="1" data-c="cal"></label>
   <label class="sr"><span>Fuel price ($ per <span class="pu">gallon</span>)</span><input class="in" type="number" step="0.01" data-c="price"></label></div>
@@ -451,7 +433,7 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
  // cooling
  if(!c('ect'))add('Cooling system & head gaskets','na','No data','Needs coolant temperature.');
  else{const mx=Math.max(...rows.filter(r=>r.ect!=null).map(r=>r.ect)),swing=sd(warm.map(r=>r.ect)),m=fmtT(mx);
-  if(mx>=cfg.coolC)add('Cooling system & head gaskets','bad',`Peak ${m.t}${m.u}`,'The engine overheated this session. Stop driving when it runs this hot: overheating is what finishes off EJ25 head gaskets.',tipCool);
+  if(mx>=cfg.coolC)add('Cooling system & head gaskets','bad',`Peak ${m.t}${m.u}`,'The engine overheated this session. Stop driving when it runs this hot: overheating is what finishes off head gaskets.',tipCool);
   else if(mx>=cfg.coolW||swing>4)add('Cooling system & head gaskets','warn',mx>=cfg.coolW?`Peak ${m.t}${m.u}`:'Temperature swinging',mx>=100?'Running warmer than normal (about 85–95°C / 185–203°F).':'Once warm, coolant temperature is moving around more than it should. That points to low coolant, air in the system, a sticking thermostat, or head-gasket gases.',tipCool);
   else add('Cooling system & head gaskets','ok',`Peak ${m.t}${m.u}`,warm.length?'Steady at operating temperature.':'No overheating so far.',tipCool)}
  // thermostat
@@ -467,7 +449,7 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
   let p=w<=10?'Fuel trims are within the normal ±10% range.':ti!=null&&tc!=null&&ti>10&&tc<ti-5?'Lean at idle but better at speed: the classic sign of a vacuum leak (PCV hoses, intake gaskets, cracked boots).':(ti??tc)>10?'Lean (ECU adding fuel) everywhere: dirty MAF sensor, weak fuel pump or clogged fuel filter, or an exhaust leak ahead of the front O2 sensor.':'Rich (ECU removing fuel): leaky injector, high fuel pressure or a bad coolant temp sensor.';
   add(`Fuel trims, bank ${b}`,w>20?'bad':w>10?'warn':'ok',`Idle ${f(ti)} · cruise ${f(tc)}`,p,tipTrim)}
  const tMin=Math.min(...rows.map(r=>r.tps??99));
- // cat: with a front narrowband O2 compare both; with a wideband A/F front (this Outback) judge from the rear sensor
+ // cat: with a front narrowband O2 compare both; with a wideband A/F front (this car) judge from the rear sensor
  if(c('o2b')){const cl=cruise.filter(r=>r.o2b!=null&&(r.fsys==null||r.fsys===2)),fr=cl.filter(r=>r.o2!=null);
   if(cl.length<15)add('Catalytic converter (P0420 helper)','na','Needs steady cruise','Cruise at a steady speed for a minute or two.',tipCat);
   else if(fr.length>=15){const cross=k=>{let n=0;for(let i=1;i<fr.length;i++)if((fr[i-1][k]-.45)*(fr[i][k]-.45)<0)n++;return n},up=cross('o2'),dn=cross('o2b'),ratio=up?dn/up:0,ad=avg(fr.map(r=>r.o2b));
@@ -497,27 +479,27 @@ function health(){const warm=rows.filter(r=>r.ect>=80),idle=warm.filter(r=>r.rpm
  for(let i=2;i<rows.length;i++)if(isI(rows[i])&&isI(rows[i-1])&&isI(rows[i-2]))ir.push(rows[i].rpm);
  if(ir.length>=10){const so=[...ir].sort((a,b)=>a-b),med=so[so.length>>1],p10=so[Math.floor(so.length*.1)],mn=so[0],onSpec=med>=620&&med<=820,dips=p10<600;
   add('Idle quality',onSpec&&!dips?'ok':'warn',`${Math.round(med)} rpm typical${mn<600?` · dips to ${Math.round(mn)}`:''}`,
-   !onSpec?'Typical idle is off the ~700 rpm spec. Clean the throttle body and IAC valve, then do an idle relearn.':dips?'Idle sags below 600 rpm fairly often. A dirty throttle body or idle air control valve is the usual cause, and cleaning it is cheap.':mn<600?'Idle sits on the ~700 rpm spec with an occasional brief dip, usually when the radiator fan or another electrical load kicks in.':'Smooth idle near the 700 rpm spec.',tipIdle)}
+   !onSpec?'Typical idle is outside the usual 620–820 rpm range. Clean the throttle body and IAC valve, then do an idle relearn.':dips?'Idle sags below 600 rpm fairly often. A dirty throttle body or idle air control valve is the usual cause, and cleaning it is cheap.':mn<600?'Idle sits on the ~700 rpm spec with an occasional brief dip, usually when the radiator fan or another electrical load kicks in.':'Smooth idle near the 700 rpm spec.',tipIdle)}
  else add('Idle quality','na','Needs warm idle','Let it idle warm in Park for a minute.',tipIdle);
- if(c('adv')&&idle.length>=10){const a=avg(idle.filter(r=>r.adv!=null).map(r=>r.adv));if(a!=null)add('Timing at idle',a>=0&&a<=15?'ok':'warn',`${a.toFixed(1)}° BTDC${a>15&&a<=20?' · upper edge of spec':''}`,'Subaru spec is about 10° (±10°) at 700 rpm. On this engine timing isn’t adjustable, but way off spec suggests a skipped timing belt or bad crank/cam sensor.')}
+ if(c('adv')&&idle.length>=10){const a=avg(idle.filter(r=>r.adv!=null).map(r=>r.adv));if(a!=null)add('Timing at idle',a>=0&&a<=15?'ok':'warn',`${a.toFixed(1)}° BTDC${a>15&&a<=20?' · upper edge of typical range':''}`,'Typical timing at idle is about 5–15° BTDC, depending on the engine. Far outside that, or it jumps around, suggests a timing belt that has jumped, a bad crank or cam sensor, or a fault in the ignition timing control.')}
  const richI=idle.filter(r=>r.stft1!=null);
  if(richI.length>=10){const m=medOf(richI.map(r=>r.stft1)),lean=richI.filter(r=>r.lam!=null&&r.lam<0.9).length,rich=Math.abs(m)>10||lean>=3;
   add('Idle fuel mixture',rich?'warn':'ok',`Trim ${m>0?'+':''}${m.toFixed(1)}%${lean?` · ${lean} rich dips`:''}`,rich?'Idle is running rich or swinging: the ECU is pulling fuel to compensate. Check the EVAP purge valve (stuck open), leaking injectors, and the MAF (spray-clean, then recheck at idle).':'Idle fuel trim is steady and the A/F sensor stays near stoichiometric at idle.')}
  if(cur.fsys!=null&&cur.ect>=80)add('Fuel control loop',cur.fsys===2?'ok':cur.fsys===4?'ok':'warn',FSYS[cur.fsys]||'Unknown',cur.fsys===2||cur.fsys===4?'The ECU is using the O2 sensors to fine-tune fuel, as it should once warm.':'Warm but not in closed loop: check the O2 sensors and coolant temp sensor.');
  if(mon){const inc=mon.list.filter(m=>m.s==='inc');add('Emissions readiness',inc.length?'warn':'ok',inc.length?`${inc.length} not ready`:'All ready',inc.length?'Not ready: '+inc.map(m=>m.n).join(', ')+'. A mix of city and highway driving over a few days sets them.':'Ready for an emissions test.')}
  return out}
-const tipCool='These EJ25s are known for external head-gasket leaks, often on the left head. Check coolant level when cold and look for crusty residue or drips along the head edges. After any radiator or coolant job, bleed the air out (heater on high, nose up, burp the cap) and add Subaru coolant conditioner.';
+const tipCool='Head gaskets and cooling are worth checking on any engine with a history of overheating. Check coolant level when cold, look for crusty residue or drips around the head edges, and after any radiator or coolant job bleed the air out (heater on high, burp the cap).';
 const tipTrim='Positive trim means the ECU is adding fuel (lean), negative means it’s removing fuel (rich). Add short and long together. An exhaust leak at the header can also push trims up.';
-const tipCat='P0420 is so common on Subarus that owners call it “the Subaru code.” A slow rear O2 sensor is a frequent misdiagnosis, so replace the cheaper sensor first if it’s lazy.';
+const tipCat='P0420 is often a catalytic converter, but a slow rear O2 sensor is a frequent misdiagnosis. Replace the cheaper sensor first if it’s lazy.';
 const tipIdle='Spray throttle body cleaner on the throttle plate and IAC passages (engine off), reconnect, then let it idle 10 minutes with all accessories off so the ECU relearns idle.';
 
 /* ---------- maintenance ---------- */
-const MAINT=[['oil','Oil & filter (3,750 if severe)',7500],['air','Engine air filter',37500],['plugs','Spark plugs',37500],['pcv','PCV valve',30000],['fuelf','Fuel filter',37500],['cool','Coolant (50/50 Subaru mix, 7.1–7.2 qt)',37500],['atf','ATF (Dexron II/III, 9.8 qt)',37500],['diff','Front & rear diff oil',37500],['brake','Brake fluid',37500],['tires','Tire rotation',7500],['belt','Camshaft belt, idlers & water pump (inspect 105k)',120000]];
+const MAINT=[['oil','Oil & filter',5000],['air','Engine air filter',15000],['plugs','Spark plugs',30000],['pcv','PCV valve',30000],['fuelf','Fuel filter',30000],['cool','Coolant',30000],['atf','Transmission fluid',30000],['diff','Differential oil',30000],['brake','Brake fluid',30000],['tires','Tire rotation',7500],['belt','Timing belt & water pump (if equipped)',90000]];
 let mlog={};try{mlog=JSON.parse(store.get('obd-maint')||'{}')}catch(e){}
 const odo=()=>parseFloat($('#odo').value)||null;
 function maintState(){return MAINT.map(([id,n,def])=>{const e=mlog[id]||{},iv=e.iv||def,last=e.last??null,o=odo(),left=o!=null&&last!=null?last+iv-o:null;
  return{id,n,iv,last,left,s:left==null?'na':left<0?'bad':left<iv*.1?'warn':'ok'}})}
-function renderMaint(){$('#mtb').innerHTML=maintState().map(m=>`<tr data-id="${m.id}"><td>${esc(m.n)}${m.id==='plugs'?`<div class="small">${$('#eng').value==='h6'?'NGK PLFR6A-11':'NGK BKR6E-11'}</div>`:''}${m.id==='belt'?'<div class="small">Interference engine: a snapped belt bends valves</div>':''}</td>
+function renderMaint(){$('#mtb').innerHTML=maintState().map(m=>`<tr data-id="${m.id}"><td>${esc(m.n)}${m.id==='belt'?'<div class="small">Interference engines: a snapped timing belt can bend valves</div>':''}</td>
  <td class="r" data-l="Every (mi)"><input class="in" data-k="iv" type="number" inputmode="numeric" value="${m.iv}" aria-label="Interval for ${esc(m.n)}"></td>
  <td class="r" data-l="Last done (mi)"><input class="in" data-k="last" type="number" inputmode="numeric" value="${m.last??''}" placeholder="miles" aria-label="Last done for ${esc(m.n)}"></td>
  <td class="r"><span class="due ${m.s}">${m.left==null?`<span class="small" style="font-weight:500">${odo()==null?'Add odometer':'Add last done'}</span>`:m.left<0?`${Math.round(-m.left).toLocaleString()} mi overdue`:`${Math.round(m.left).toLocaleString()} mi left`}</span></td>
@@ -526,61 +508,17 @@ $('#mtb').addEventListener('change',e=>{const tr=e.target.closest('tr'),k=e.targ
 $('#mtb').addEventListener('click',e=>{if(!e.target.closest('[data-done]'))return;const o=odo();if(o==null){note('Enter your odometer reading first.');$('#odo').focus();return}
  (mlog[e.target.closest('tr').dataset.id]??={}).last=o;store.set('obd-maint',JSON.stringify(mlog));renderMaint()});
 const TIPS=[
- ['Fresh copper plugs','Use the plugs in the owner’s manual: NGK BKR6E-11 for the 2.5L, NGK PLFR6A-11 for the 3.0L. Worn plugs are the cheapest source of misfires and lost mpg.','Watches: idle quality, misfire codes'],
+ ['Fresh plugs','Worn plugs are a cheap source of misfires and lost mpg. Use the plug type listed in your owner’s manual.','Watches: idle quality, misfire codes'],
  ['Throttle body & IAC clean + idle relearn','Carbon on the throttle plate and idle air passages causes hunting or low idle. Clean, then idle 10 minutes with accessories off.','Watches: idle quality'],
  ['MAF sensor clean','Only MAF cleaner spray, never touch the wire. A dirty MAF reads low air, so trims go lean and power drops.','Watches: fuel trims, airflow'],
  ['Hunt vacuum leaks','PCV valve and hoses get brittle with age. If trims are lean at idle but fine at speed, spray-test hoses while watching short-term trim jump.','Watches: fuel trims'],
- ['Cooling system refresh','New radiator, thermostat, Subaru coolant conditioner, then a careful air bleed. Overheating is what kills EJ25 head gaskets.','Watches: coolant peak & stability'],
- ['Keep tires matched','AWD wants all four tires the same size, brand and wear. Mismatched tires make the center clutch bind and wear the drivetrain.','Not visible to OBD'],
- ['Drain-and-fill the 4EAT','Use Dexron II or Dexron III ATF (about 9.8 qt, per the owner’s manual). Fresh fluid in small steps, not a power flush, helps shift quality on high-mileage automatics.','Not visible to generic OBD'],
- ['Manual specs at a glance','2.5L oil: 4.2 qt, viscosity from the manual’s temperature chart. Coolant: 50% soft water, 50% ethylene-glycol Subaru coolant (7.1 qt AT). Plugs: NGK BKR6E-11 or Champion RC10YC4. Severe use (towing, dust, heat): oil every 3,750 mi.','From the 2001 manual'],
- ['About “performance tunes”','There’s no worthwhile ECU remap for a stock 2001 naturally aspirated Outback like there is for turbo WRXs. Sensors working, no vacuum leaks and fresh ignition parts are where the real gains are.','']];
+['Cooling system refresh','New radiator, thermostat and coolant, then a careful air bleed. Overheating is what kills head gaskets.','Watches: coolant peak & stability'],
+['Keep tires matched','All-wheel-drive cars want all four tires the same size, brand and wear. Mismatched tires can make the center clutch bind.','Not visible to OBD'],
+['Fresh transmission fluid','Use the fluid type in your owner’s manual. Fresh fluid in small steps, not a power flush, helps shift quality on high-mileage automatics.','Not visible to generic OBD'],
+['About “performance tunes”','On a stock naturally aspirated engine, the real gains come from working sensors, no vacuum leaks and fresh ignition parts. Remaps mostly help turbo or tuned engines.','']];
 $('#tips').innerHTML=TIPS.map(([h,p,k])=>`<div class="tip"><h3>${esc(h)}</h3><p>${esc(p)}</p>${k?`<span class="k">${esc(k)}</span>`:''}</div>`).join('');
 
-/* ---------- manuals index (page numbers are PDF page numbers; printed numbers in brackets) ---------- */
-const MX=[
- {g:'Fluids',t:'Engine oil: check & change',s:'Check the level at each fuel stop. Change on the maintenance schedule, with the filter.',k:'oil dipstick level filter drain change',o:382,pr:'11-9'},
- {g:'Fluids',t:'Oil capacity & viscosity',s:'2.5L takes 4.2 qt (4.0 L). 3.0L takes 6.0 qt. Grade is picked from the temperature chart.',k:'oil viscosity grade weight qt liters capacity 5w30',o:385,pr:'11-12'},
- {g:'Fluids',t:'Engine coolant',s:'50% soft water and 50% ethylene-glycol Subaru-type coolant. Never open the cap when hot.',k:'coolant antifreeze radiator reservoir cap overheat',o:388,pr:'11-15'},
- {g:'Fluids',t:'Automatic transmission fluid',s:'Dexron II or Dexron III. Check on the dipstick with the fluid warm, within the COLD or HOT marks.',k:'ATF dexron transmission 4eat fluid level dipstick',o:397,pr:'11-24'},
- {g:'Fluids',t:'Brake fluid',s:'Check the reservoir between the MIN and MAX marks. Replace on the schedule.',k:'brake reservoir fluid level DOT',o:403,pr:'11-30'},
- {g:'Engine',t:'Engine compartment layout',s:'Where the dipstick, filler caps, reservoirs, filters and fuses sit.',k:'engine bay compartment dipstick cap location hood',o:380,pr:'11-7'},
- {g:'Engine',t:'Spark plugs',s:'NGK BKR6E-11 or Champion RC10YC4 or RC8YC4 or Denso K20PR-U11 for the 2.5L. NGK PLFR6A-11 for the 3.0L.',k:'spark plug ignition ngk champion denso gap',o:393,pr:'11-20'},
- {g:'Engine',t:'Air cleaner element',s:'Replace on the schedule, sooner in dusty conditions.',k:'air filter intake cleaner element dust',o:391,pr:'11-18'},
- {g:'Engine',t:'Drive belts',s:'Tension and condition of the belts that drive the alternator, power steering and A/C.',k:'belt alternator serpentine tension power steering AC',o:395,pr:'11-22'},
- {g:'Engine',t:'Oil pressure warning light',s:'What the light means and what to do if it comes on while driving.',k:'oil pressure warning light stop engine',o:142},
- {g:'Engine',t:'ABS warning light',s:'When the ABS light stays on, the ABS may not work.',k:'abs brake warning light',o:143},
- {g:'Electrical',t:'Battery',s:'Battery type 75D23L. Terminal care and jump-start precautions.',k:'battery terminal 75d23l charge alternator',o:418,pr:'11-45'},
- {g:'Electrical',t:'Fuse box',s:'Locations and ratings of the fuses and relays.',k:'fuse box amp relay blown circuit',o:419,pr:'11-46'},
- {g:'Electrical',t:'Replacing bulbs',s:'Headlight, signal and interior bulb replacement.',k:'bulb light headlight lamp replace',o:422,pr:'11-49'},
- {g:'Tires & brakes',t:'Tire pressure',s:'Check cold. Use the tire placard pressure; front is 32 or 33 psi depending on trim.',k:'tire psi pressure placard cold',o:412,pr:'11-39'},
- {g:'Tires & brakes',t:'Changing a tire & temporary spare',s:'Jack, lug nut and temporary spare steps. The spare is a T135/70D16.',k:'flat tire jack spare lug nut changing',o:342},
- {g:'Driving & emergencies',t:'Jump starting',s:'How to jump start from a 12 V booster battery.',k:'jump start booster cables dead battery',o:349},
- {g:'Driving & emergencies',t:'Hood release',s:'Opening and securing the hood.',k:'hood release latch open prop',o:379},
- {g:'Driving & emergencies',t:'Instruments & controls',s:'Ignition switch, gauges and the basic controls.',k:'gauge dashboard ignition instrument controls',o:130},
- {g:'Driving & emergencies',t:'Fuel requirements',s:'Gasoline grade and fuel notes, including for LEV-certified cars.',k:'gas fuel octane gasoline grade',o:266},
- {g:'Driving & emergencies',t:'Towing a trailer',s:'Trailer light wiring and modifications for towing.',k:'towing trailer hitch wiring',o:334},
- {g:'Specs',t:'Capacities & fuel specs',s:'Engine oil, coolant, transmission and differential capacities, plus spark plug part numbers.',k:'capacity spec specs fluids quarts liters',o:438},
- {g:'Specs',t:'Specifications index',s:'Dimensions, weights, tires and the rest of the spec tables.',k:'spec specs dimensions weight tire',o:435},
- {g:'Schedule (warranty booklet)',t:'Maintenance schedule',s:'Month and mile table with R (replace), I (inspect) and P (perform) for each item.',k:'schedule interval service table maintenance mile month',w:44},
- {g:'Schedule (warranty booklet)',t:'Schedule notes & severe use',s:'Oil every 3,750 mi under severe use, plus notes on filters, brake fluid and inspections.',k:'severe notes severe driving oil change interval',w:45},
- {g:'Schedule (warranty booklet)',t:'California schedule',s:'Same items on the California-specification schedule.',k:'california schedule emissions',w:46},
- {g:'Schedule (warranty booklet)',t:'Your maintenance responsibilities',s:'What the owner needs to keep up to keep the warranty in force.',k:'responsibility records warranty owner',w:13},
- {g:'Schedule (warranty booklet)',t:'Safety inspection',s:'Safety items to check on a regular basis.',k:'safety inspection check',w:41},
- {g:'Schedule (warranty booklet)',t:'Driving hints',s:'Break-in and everyday driving tips from the factory.',k:'driving hints break in tips',w:40},
- {g:'Schedule (warranty booklet)',t:'Emission control warranty',s:'Which emission parts are covered and for how long.',k:'emission emissions warranty coverage catalytic',w:19}
-];
-const MXF={owner:null,warranty:null};let mxURL={};
-function renderMx(){const q=($('#mxq').value||'').trim().toLowerCase();
- const list=MX.filter(m=>!q||(m.t+' '+m.g+' '+m.s+' '+m.k).toLowerCase().includes(q));
- const groups=[...new Set(list.map(m=>m.g))];
- $('#mxList').innerHTML=groups.map(g=>`<h3 class="mxg">${esc(g)}</h3>`+list.filter(m=>m.g===g).map(m=>`<div class="tip mxi"><h3>${esc(m.t)}</h3><p>${esc(m.s)}</p><div class="mxl">${m.o?`<button class="mxb" data-src="owner" data-p="${m.o}">Owner’s manual p.${m.o}${m.pr?` (${m.pr})`:''}</button>`:''}${m.w?`<button class="mxb" data-src="warranty" data-p="${m.w}">Warranty booklet p.${m.w}</button>`:''}</div></div>`).join('')).join('')||'<p class="small">No topics match that search.</p>';
- $('#mxSt').textContent=(MXF.owner?'Owner’s manual loaded: '+MXF.owner:'Owner’s manual not loaded.')+'  ·  '+(MXF.warranty?'Booklet loaded: '+MXF.warranty:'Booklet not loaded.');
-}
-$('#mxq').addEventListener('input',renderMx);
-for(const src of ['owner','warranty']){$(src==='owner'?'#mxOwner':'#mxWarr').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(mxURL[src])URL.revokeObjectURL(mxURL[src]);mxURL[src]=URL.createObjectURL(f);MXF[src]=f.name;renderMx()})}
-$('#mxList').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;const u=mxURL[b.dataset.src];if(!u){note('Load that PDF above first.');return}window.open(u+'#page='+b.dataset.p,'_blank')});
-renderMx();
+
 if(store.get('obd-notes')==='Radiator is cracked (replacement pending). Oil leak under the front of the engine.')store.set('obd-notes','Radiator recently replaced (Nov 2026). Oil leak under the front of the engine.');
 for(const[id,key,def]of[['#odo','obd-odo',''],['#notes','obd-notes','Radiator recently replaced (Nov 2026). Oil leak under the front of the engine.'],['#eng','obd-eng','h4'],['#veh','obd-veh','']]){const el=$(id),v=store.get(key);if(v!=null)el.value=v;else if(def)el.value=def;el.addEventListener('change',()=>{store.set(key,el.value);renderMaint()})}
 
@@ -648,14 +586,14 @@ function renderTiles(ks){const box=$('#tiles'),showF=cur.fsys!=null&&ks.length>0
   if(r.nd){const[a,b]=rng(k),f=clamp(((d.n??a)-a)/(b-a));r.nd.style.transform=`rotate(${(-135+270*f).toFixed(1)}deg)`}
   if(r.mn&&h){let mn=Infinity,mx=-Infinity;for(const v of h){if(v<mn)mn=v;if(v>mx)mx=v}set(r,'mn',r.mn,disp(k,mn).t);set(r,'mx',r.mx,disp(k,mx).t)}}
  if(tref.fsys)set(tref.fsys,'fv',tref.fsys.fv,FSYS[cur.fsys]||'—')}
-function renderHealth(){const H=health(),open=new Set([...document.querySelectorAll('#checks details[open]')].map(d=>d.dataset.t));$('#checks').innerHTML=H.length?H.map(h=>`<div class="chk"><span class="dot ${h.s}"></span><h3>${esc(h.t)}</h3><span class="st ${h.s}">${esc(h.v)}</span>${h.p?`<p>${esc(h.p)}</p>`:''}${h.tip?`<details data-t="${esc(h.t)}"${open.has(h.t)?' open':''}><summary>Subaru tip</summary>${esc(h.tip)}</details>`:''}</div>`).join('')
+function renderHealth(){const H=health(),open=new Set([...document.querySelectorAll('#checks details[open]')].map(d=>d.dataset.t));$('#checks').innerHTML=H.length?H.map(h=>`<div class="chk"><span class="dot ${h.s}"></span><h3>${esc(h.t)}</h3><span class="st ${h.s}">${esc(h.v)}</span>${h.p?`<p>${esc(h.p)}</p>`:''}${h.tip?`<details data-t="${esc(h.t)}"${open.has(h.t)?' open':''}><summary>Tip</summary>${esc(h.tip)}</details>`:''}</div>`).join('')
  :'<div class="small">No data yet. Connect, run the demo, or import a log.</div>';
  $('#mons').innerHTML=mon?mon.list.map(m=>`<div class="mon"><span class="dot ${m.s==='ok'?'ok':'warn'}" style="margin:0"></span>${esc(m.n)}<span class="small" style="margin-inline-start:auto">${m.s==='ok'?'Ready':'Not ready'}</span></div>`).join(''):'<div class="small">Connect to read monitor status.</div>'}
 function renderCodes(){const ul=$('#codes');
  $('#milT').textContent=mon?(mon.mil?`Check-engine light is ON · ${mon.n} code${mon.n===1?'':'s'} stored`:'Check-engine light is off'):'Read the codes to see check-engine status.';
  if(codes==null){ul.innerHTML='<li><small>No codes read yet.</small></li>';$('#ff').innerHTML='';return}
  const all=[...codes.map(c=>[c,'Stored']),...pending.filter(c=>!codes.includes(c)).map(c=>[c,'Pending'])];
- ul.innerHTML=all.length?all.map(([c,t])=>`<li><b>${esc(c)}</b><span>${esc(DESC[c]||(c[1]==='1'?'Subaru-specific code':'Ask Claude for details'))}<br><small>${t}</small></span></li>`).join('')
+ ul.innerHTML=all.length?all.map(([c,t])=>`<li><b>${esc(c)}</b><span>${esc(DESC[c]||(c[1]==='1'?'Manufacturer-specific code':'Ask Claude for details'))}<br><small>${t}</small></span></li>`).join('')
   :'<li><span style="color:var(--ok);font-weight:600">No trouble codes stored.</span></li>';
  $('#ff').innerHTML=ff&&ff.code?`<div class="hd" style="margin:16px 0 6px"><div><h2>Freeze frame</h2><div class="sub">Conditions when ${esc(ff.code)} was set</div></div></div><table><tbody>${Object.entries(ff.vals).map(([k,v])=>{const d=disp(k,v);return`<tr><td>${esc(P[k].label)}</td><td class="r">${esc(d.t)} ${esc(d.u)}</td></tr>`}).join('')}</tbody></table>`:''}
 function mark(k){for(const[id,v]of[['#bUsb','usb'],['#bConn','ble'],['#bDemo','demo'],['#lImp','log']])$(id).classList.toggle('pri',k===v)}
@@ -672,7 +610,7 @@ function demoStep(){tick++;const dr=Math.max(0,Math.sin(tick/40)),rev=dr<.05&&Ma
  push('map',rev?68:31+dr*22);push('adv',rev?24:dr>.1?28:9+Math.random()*3);push('stft1',(Math.random()-.5)*7);push('ltft1',5.5);
  const o=Math.random()>.5?.75:.15;push('o2',o+Math.random()*.1);push('o2b',dr>.3?(Math.random()>.6?o:.62):.6+Math.random()*.08);
  push('volt',14.1+Math.random()*.1);push('baro',89);cur.fsys=dr>.05||!rev?2:4}
-function startDemo(){usbWanted=false;stopAll();reset();tick=0;setSource('demo','Demo (simulated)');note('Demo mode: simulated readings from a warmed-up Outback, not your car.');
+function startDemo(){usbWanted=false;stopAll();reset();tick=0;setSource('demo','Demo (simulated)');note('Demo mode: simulated readings from a warmed-up car, not your car.');
  codes=['P0420'];pending=['P0141'];mon={mil:true,n:1,list:[{n:'Misfire',s:'ok'},{n:'Fuel system',s:'ok'},{n:'Components',s:'ok'},{n:'Catalyst',s:'inc'},{n:'EVAP',s:'ok'},{n:'O2 sensor',s:'ok'},{n:'O2 heater',s:'inc'}]};
  ff={code:'P0420',vals:{rpm:2240,ect:91,spd:96,load:41,stft1:2.3,ltft1:5.5}};renderCodes();
  const n=300,t0=Date.now()-n*600;for(let i=0;i<n;i++){demoStep();record(t0+i*600,true)}render();
@@ -725,7 +663,7 @@ async function connect(kind,auto){if(connecting)return;connecting=true;
   const L=kind==='usb'?await openUSB():await openBLE();Object.assign(link,L,{buf:'',wait:null,q:Promise.resolve()});
   $('#pillT').textContent='Talking to car…';
   await send('ATZ',3000);for(const c of['ATE0','ATL0','ATS0','ATH0','ATAT2'])await send(c);
-  // Try the chosen protocol; on Automatic, also try the protocols 1996–2004 Subarus use. Two passes, so a key turned on mid-try still connects.
+  // Try the chosen protocol; on Automatic, also try the protocols 1996–2004 cars use. Two passes, so a key turned on mid-try still connects.
   const cands=String(cfg.proto)==='0'?['0','3','4','5']:[String(cfg.proto)];let ok=false;
   for(let pass=0;pass<2&&!ok;pass++){for(const p of cands){await send('ATSP'+p);link.sup=new Set();if(supBits(await send('0100',7000),'4100',0)){ok=true;break}}if(!ok)await sleep(2000)}
   if(!ok)throw new Error('Adapter connected, but the car didn’t answer on any protocol. Turn the key to ON (or start the engine) and tap USB again.');
@@ -772,7 +710,7 @@ function importCSV(txt){const lines=txt.trim().split(/\r?\n/).map(l=>l.split(/[,
 let tab='dash';
 function setTab(t){tab=t;document.querySelector(`.tabs [data-t=${t}]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
- if(t==='health')renderHealth();if(t==='trip'){renderTrip();renderHistory()}if(t==='maint')renderMaint();if(t==='manuals')renderMx();try{if(t!=='chat')history.replaceState(null,'','#'+t)}catch(e){}}
+ if(t==='health')renderHealth();if(t==='trip'){renderTrip();renderHistory()}if(t==='maint')renderMaint();try{if(t!=='chat')history.replaceState(null,'','#'+t)}catch(e){}}
 const tabsEl=document.querySelector('.tabs'),tabHint=()=>tabsEl.classList.toggle('more',tabsEl.scrollLeft+tabsEl.clientWidth<tabsEl.scrollWidth-4);tabsEl.addEventListener('scroll',tabHint,{passive:true});addEventListener('resize',tabHint);setTimeout(tabHint);
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
 $('#bConn').onclick=()=>{usbWanted=false;connect('ble')};$('#bUsb').onclick=()=>connect('usb');$('#bDemo').onclick=startDemo;
@@ -805,7 +743,7 @@ $('#bTripReset').onclick=()=>{trip={t0:rows.length?Date.now():null,last:null,km:
 $('#b060').onclick=()=>{if(z.st==='off'){z.st='armed';$('#b060').textContent='Cancel'}else{z.st='off';$('#b060').textContent='Arm'}renderTrip()};
 setInterval(()=>{if(tab==='trip')renderTrip()},250);
 let dl=null;
-$('#bSave').onclick=async()=>{if(!rows.length){note('Nothing recorded yet.');return}const name=`outback-log-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.csv`,data=csv();
+$('#bSave').onclick=async()=>{if(!rows.length){note('Nothing recorded yet.');return}const name=`car-log-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.csv`,data=csv();
  if(dl){try{await dl.save({filename:name,data});return}catch(e){if(e?.code==='declined')return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=name;a.click()}catch(e){note('Saving isn’t available here. Use Copy CSV instead.')}};
 $('#bCopy').onclick=()=>{if(!rows.length){note('Nothing recorded yet.');return}navigator.clipboard.writeText(csv()).then(()=>{$('#bCopy').textContent='Copied';setTimeout(()=>$('#bCopy').textContent='Copy CSV',1500)},()=>note('Copy was blocked by the browser.'))};
@@ -876,7 +814,7 @@ function renderHistory(){const box=$('#hist');if(!drives.length){box.innerHTML='
 
 /* ---------- report for Claude ---------- */
 function report(){const L=[],sn=snap();
- L.push(`Outback OBD report, ${new Date().toLocaleString()}`,`Vehicle: ${$('#veh').value} (${$('#eng').selectedOptions[0].text})`,`Odometer: ${odo()??'not set'} mi`,`Owner notes: ${$('#notes').value||'none'}`,`Data source: ${source==='none'?'not connected':source}`);
+ L.push(`OBD Car Reader report, ${new Date().toLocaleString()}`,`Vehicle: ${$('#veh').value} (${$('#eng').selectedOptions[0].text})`,`Odometer: ${odo()??'not set'} mi`,`Owner notes: ${$('#notes').value||'none'}`,`Data source: ${source==='none'?'not connected':source}`);
  if(Object.keys(sn).length)L.push('','Current readings:',...Object.entries(sn).map(([k,v])=>`- ${k}: ${v}`));
  L.push('',`Trouble codes: ${codes==null?'not read':codes.length?codes.map(c=>`${c} (${DESC[c]||'see manual'})`).join(', '):'none'}${pending.length?` | pending: ${pending.join(', ')}`:''}`);
  if(mon)L.push(`Check-engine light: ${mon.mil?'ON':'off'} | readiness not ready: ${mon.list.filter(m=>m.s==='inc').map(m=>m.n).join(', ')||'none'}`);
@@ -911,7 +849,7 @@ const TOOLS=[
  {name:'get_health_checks',description:'The app\'s automatic health checks (cooling/head gasket, thermostat, fuel trims, catalytic converter, O2, charging, idle, timing) with status and values.',execute:()=>health().map(h=>({check:h.t,status:h.s,value:h.v,detail:h.p}))},
  {name:'get_trip',description:'Current trip: distance, fuel used, average economy, peaks, 0-60 result.',execute:()=>{renderTrip();const s={};document.querySelectorAll('#stats .stat').forEach(e=>{s[e.firstChild.textContent]=e.querySelector('b').textContent+' '+(e.lastChild.textContent||'')});return{...s,zero_to_sixty_s:z.best}}},
  {name:'get_maintenance',description:'Odometer, engine, owner notes and the service schedule with miles left or overdue.',execute:()=>({odometer_mi:odo(),engine:$('#eng').selectedOptions[0].text,notes:$('#notes').value,items:maintState().map(m=>({item:m.n,interval_mi:m.iv,last_done_mi:m.last,miles_left:m.left==null?null:Math.round(m.left)}))})}];
-function sys(){return`You are a friendly, practical Subaru-savvy mechanic built into an OBD-II monitor app, talking with the owner of a ${$('#veh').value||'car'} (${$('#eng').selectedOptions[0].text}). Owner notes: ${$('#notes').value||'none'}. The app reads the car through an ELM327/OBDLink adapter, a demo simulation or an imported log. Data source now: ${source==='none'?'nothing connected yet':source}${source==='demo'?' (simulated, not their real car: say so when relevant)':''}. Use the tools to check readings, codes, health checks, trip and maintenance before answering anything about the car. You know this platform: EJ25 head-gasket leaks, P0420 sensitivity, interference engine with a 105k-mile timing belt, AWD needs matched tires, 4EAT automatic. Answers are read on a phone and may be spoken aloud: plain sentences, no markdown, usually under 120 words unless asked for more. Give normal ranges and a clear next step. Be firm on safety (coolant above about 105°C/221°F means stop driving; never open a hot radiator cap). Units the user sees: ${imperial?'°F, mph, mpg':'°C, km/h, L/100km'}. Be honest when OBD data can't tell you something, and don't promise performance gains from tuning this engine.`}
+function sys(){return`You are a friendly, practical car mechanic built into an OBD-II car reader app, talking with the owner of a ${$('#veh').value||'car'} (${$('#eng').selectedOptions[0].text}). Owner notes: ${$('#notes').value||'none'}. The app reads the car through an ELM327/OBDLink adapter, a demo simulation or an imported log. Data source now: ${source==='none'?'nothing connected yet':source}${source==='demo'?' (simulated, not their real car: say so when relevant)':''}. Use the tools to check readings, codes, health checks, trip and maintenance before answering anything about the car. Answers are read on a phone and may be spoken aloud: plain sentences, no markdown, usually under 120 words unless asked for more. Give normal ranges and a clear next step. Be firm on safety (coolant above about 105°C/221°F means stop driving; never open a hot radiator cap). Units the user sees: ${imperial?'°F, mph, mpg':'°C, km/h, L/100km'}. Be honest when OBD data can’t tell you something, and don’t promise performance gains from tuning.`}
 function bubble(cls,t){const d=document.createElement('div');d.className='m '+cls;d.textContent=t;$('#log').append(d);$('#log').scrollTop=1e9;return d}
 async function ask(q){q=q.trim();if(!q||busy)return;if(!sample){bubble('sys','Chat with Claude is only available on the claude.ai version of this page.');return}
  busy=true;$('#bSend').disabled=true;$('#q').value='';bubble('u',q);msgs.push({role:'user',content:q});const b=bubble('a','Thinking…');
@@ -934,7 +872,7 @@ $('#bMic').onclick=()=>{if(!dict)return;if(listening){dict.stop().then(()=>ask($
   d.onState(({state})=>{listening=state==='listening';$('#bMic').classList.toggle('on',listening);if(listening)base=$('#q').value?$('#q').value+' ':''});
   d.onPartial(({text})=>{$('#q').value=base+text});d.onFinal(({text})=>{base+=text+' ';$('#q').value=base})}})();
 
-const h0=location.hash.slice(1);if(['dash','health','maint','manuals','trip'].includes(h0))setTab(h0);
+const h0=location.hash.slice(1);if(['dash','health','maint','trip'].includes(h0))setTab(h0);
 render();renderMaint();tint();setTimeout(autoConnect,300);
 try{if(window.top===window&&location.protocol==='https:'&&!/claude/.test(location.hostname)){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{})}}catch(e){}
 }
