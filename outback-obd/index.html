@@ -725,7 +725,7 @@ async function connect(kind,auto){if(connecting)return;connecting=true;
   reset();usbWanted=kind==='usb';if(usbWanted)store.set('obd-usb','1');setSource('live','Live · '+L.name);link.on=true;connecting=false;readMon();poll()}
  catch(e){connecting=false;stopAll();setSource('none','Not connected');if(e.name==='NotFoundError'||(auto&&/Security|NotAllowed|Unsupported|Busy/.test(e.name)))return;const where=kind==='usb'?'USB':'Bluetooth';
   note(e.name==='Unsupported'?`${where} isn’t available in this browser. Use Chrome on Android or a computer, or import a CSV log instead.`
-   :e.name==='SecurityError'||e.name==='NotAllowedError'?`This view blocked ${where} access. Open the standalone copy of this page in Chrome instead.`
+   :e.name==='SecurityError'||e.name==='NotAllowedError'?`Chrome didn’t allow ${where} access (${e.name}). Check that you’re in Chrome itself, not an app or preview window. Then tap ${where} again and allow the USB prompt. If the prompt doesn’t appear, unplug and replug the adapter.`
    :e.name==='Busy'?'Another app is using the adapter. Close the OBDLink, FORScan or other OBD app (on Android, dismiss the “Open with” popup), unplug and replug the adapter, then try again.'
    :'Couldn’t connect: '+e.message)}}
 async function poll(){const keys=Object.keys(P).filter(k=>P[k].pid&&link.sup.has(P[k].pid)),fastK=['rpm','ect','spd','maf','load'],fast=keys.filter(k=>fastK.includes(k)),slow=keys.filter(k=>!fastK.includes(k));let i=0,n=0;
