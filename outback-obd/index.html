@@ -96,29 +96,6 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .stat{padding:12px 14px;border-radius:12px;background:var(--soft)}.stat span{display:block;font-size:12.5px;color:var(--mute)}.stat b{font-size:28px}
 .big{font-size:clamp(44px,9vw,72px);line-height:1}
-/* chat */
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:7;min-height:52px;padding:0 20px 0 16px;border-radius:99px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.22)}
-.fab:hover{background:var(--acc2)}.fab svg{width:20px;height:20px}body.chatOn .fab{display:none}
-.chat{position:fixed;z-index:8;right:16px;bottom:16px;width:min(400px,calc(100vw - 32px));height:min(600px,calc(100vh - 32px));display:none;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28)}
-.chat.on{display:flex}.chat.lite{height:auto}
-#scrim{display:none}@media(max-width:600px){body.chatOn #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:7}}
-@media(prefers-reduced-motion:no-preference){.chat.on{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translateY(14px)}}}
-.chat header{padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
-.chat header h2{font:700 19px "Barlow Condensed",sans-serif;margin-inline-end:auto}
-.chat header .icon{width:38px;min-height:38px;border:0;background:transparent}.chat header .icon:hover{background:var(--soft)}
-.chatlog{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.rep{margin:4px 0 0;display:grid;gap:8px}.rep textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
-@media(max-width:600px){.chat{left:0;right:0;bottom:0;width:100%;height:min(78vh,620px);border-radius:18px 18px 0 0}.fab{width:56px;min-height:56px;padding:0}.fab .fl{display:none}
- :root[data-skin=clean] .fab{bottom:calc(84px + env(safe-area-inset-bottom))}}
-:root[data-skin=console] .fab{border-radius:4px;background-image:linear-gradient(#2f74e0,#1b5fcc)}
-
-.m{padding:9px 13px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
-.m.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
-.m.a{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
-.m.sys{align-self:center;color:var(--mute);font-size:13px;text-align:center}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;scrollbar-width:none}.chips button{flex:none;font-size:13px;min-height:34px;border-radius:99px}
-.ask{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
-.ask input{flex:1;font:16px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .icon{width:44px;min-height:44px;padding:0}.icon.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hide{display:none!important}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}.ov.on{display:flex}
@@ -244,7 +221,8 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
  <section class="pane">
   <!-- DASHBOARD -->
   <div class="view on" id="v-dash">
-   <div class="dashbar"><button id="bDrive"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Drive view</button></div>
+   <div class="dashbar"><button id="bDrive"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>Drive view</button><button id="bCopyAll" class="pri">Copy all data for Claude</button></div>
+   <div id="copyBox" class="card" hidden style="margin:8px 0"></div>
    <div class="dials">
     <div class="card dial"><h2 id="dT1">Engine speed</h2><svg id="dRpm" viewBox="0 0 200 170" role="img" aria-label="RPM dial"></svg></div>
     <div class="card dial"><h2 id="dT2">Coolant temperature</h2><svg id="dEct" viewBox="0 0 200 170" role="img" aria-label="Coolant temperature dial"></svg></div>
@@ -323,14 +301,6 @@ td input.in{min-height:36px;padding:4px 8px;max-width:110px;text-align:right}
  </div>
  <div class="dvf"><span id="dvMsg">All normal</span><button id="bDriveX">Exit</button></div>
 </div>
-<div id="scrim"></div>
-<button class="fab" id="fab" aria-label="Ask Claude"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="fl">Ask Claude</span></button>
- <aside class="card chat" id="chat" role="dialog" aria-label="Ask Claude">
-  <header><h2>Ask Claude</h2><button class="icon" id="bRep" aria-label="Copy a report for Claude" title="Copy a report for Claude"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="icon hide" id="bSpk" aria-label="Read answers aloud" title="Read answers aloud"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><button class="icon" id="bChatX" aria-label="Close"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-  <div class="chatlog" id="log"><div class="m a">Hi! I can see everything this monitor sees: live readings, trouble codes, health checks, your trip and your service log. Ask me anything about how the car is running.</div></div>
-  <div class="chips" id="chips"></div>
-  <form class="ask" id="ask"><button type="button" class="icon hide" id="bMic" aria-label="Talk"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="q" placeholder="Ask about your car…" autocomplete="off"><button class="pri" id="bSend">Send</button></form>
- </aside>
 <div class="ov" id="set" role="dialog" aria-modal="true" aria-labelledby="setH"><div class="card sheet">
  <div class="hd"><h2 id="setH" style="font-size:20px">Settings</h2><button id="bSetX" aria-label="Close settings">Done</button></div>
  <h3 class="sh">Theme</h3><div class="skins" id="skins"></div>
@@ -895,54 +865,28 @@ function report(){const L=[],sn=snap();
  if(drives.length)L.push('','Recent drives:',...drives.slice(0,10).map(d=>{const t=d.maxEct!=null?fmtT(d.maxEct):null;return`- ${fmtDay(d.id)}: ${Math.round(d.min)} min, ${(imperial?d.km*0.621371:d.km).toFixed(1)} ${imperial?'mi':'km'}, ${driveEcon(d)}, peak coolant ${t?t.t+t.u:'—'}${d.trim!=null?`, fuel trim ${d.trim.toFixed(1)}%`:''}${d.volt?`, ${d.volt.toFixed(1)} V`:''}${d.flags.length?`, flagged: ${d.flags.map(f=>f[1]).join('; ')}`:''}`}));
  const due=maintState().filter(m=>m.s==='bad'||m.s==='warn');if(due.length)L.push('','Maintenance due:',...due.map(m=>`- ${m.n}: ${m.left<0?Math.round(-m.left)+' mi overdue':Math.round(m.left)+' mi left'}`));
  return L.join('\n')}
-async function copyReport(btn){const txt=report();try{await navigator.clipboard.writeText(txt);if(btn){const o=btn.innerHTML;btn.textContent='Copied ✓';setTimeout(()=>btn.innerHTML=o,1600)}else bubble('sys','Report copied. Paste it into any Claude chat.')}
- catch(e){const d=bubble('sys','Copy was blocked. Select the text below and copy it:');const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;const w=document.createElement('div');w.className='rep';w.append(ta);d.append(w);ta.focus();ta.select()}}
+function fullExport(){const X=[report()];
+ X.push('',`All saved drives (${drives.length}):`);
+ drives.forEach(d=>{const t=d.maxEct!=null?fmtT(d.maxEct):null;X.push(`- ${fmtDay(d.id)}: ${Math.round(d.min)} min, ${(imperial?d.km*0.621371:d.km).toFixed(1)} ${imperial?'mi':'km'}, ${driveEcon(d)}, peak coolant ${t?t.t+t.u:'—'}${d.trim!=null?`, fuel trim ${d.trim.toFixed(1)}%`:''}${d.volt?`, ${d.volt.toFixed(1)} V`:''}${d.gaps?`, ${d.gaps} logging gap(s)`:''}${d.codes?.length?`, codes ${d.codes.join(' ')}`:''}${d.flags?.length?`, flagged: ${d.flags.map(f=>f[1]).join('; ')}`:''}`)});
+ X.push('','Service log:',...maintState().map(m=>`- ${m.n}: every ${m.iv} mi, last done ${m.last??'not set'}, ${m.left==null?'needs odometer':m.left<0?Math.round(-m.left)+' mi overdue':Math.round(m.left)+' mi left'}`));
+ const cc=fmtT(cfg.coolC),cw=fmtT(cfg.coolW);
+ X.push('','Settings:',`- Units: ${imperial?'imperial':'metric'}`,`- Coolant warning ${cw.t}${cw.u}, critical ${cc.t}${cc.u}`,`- Low battery alert ${cfg.voltLow} V`,`- Protocol: ${cfg.proto==='0'?'automatic':'ISO code '+cfg.proto}`,`- Speed calibration ${cfg.cal}%`);
+ return X.join('\n')}
+async function copyAll(btn){const txt=fullExport();try{await navigator.clipboard.writeText(txt);const o=btn.innerHTML;btn.textContent='Copied ✓';setTimeout(()=>btn.innerHTML=o,1600)}
+ catch(e){const box=document.getElementById('copyBox');box.hidden=false;box.innerHTML='<p class="small">Copy was blocked. Select the text below and copy it:</p><textarea readonly style="width:100%;min-height:160px;font:12px/1.4 ui-monospace,monospace"></textarea>';const ta=box.querySelector('textarea');ta.value=txt;ta.focus();ta.select()}}
 
 /* ---------- USB auto-connect ---------- */
 async function hasGranted(){try{if(/Android/i.test(navigator.userAgent)||!navigator.serial)return!!(await navigator.usb?.getDevices())?.some(d=>d.vendorId===0x0403);return(await navigator.serial.getPorts()).some(p=>p.getInfo().usbVendorId===0x0403)}catch(e){return false}}
 const autoOK=()=>cfg.autoUsb&&store.get('obd-usb')==='1';
 async function autoConnect(){if(autoOK()&&source==='none'&&!connecting&&await hasGranted())connect('usb',true)}
 
-/* ---------- Claude chat ---------- */
-function openChat(){$('#chat').classList.add('on');document.body.classList.add('chatOn');setTimeout(()=>{(sample?$('#q'):$('#bChatX')).focus();$('#log').scrollTop=1e9},30)}
-function closeChat(){$('#chat').classList.remove('on');document.body.classList.remove('chatOn');$('#fab').focus()}
 $('#bDrive').onclick=()=>{driveOn=true;$('#drive').hidden=false;drawDrive();wake();tint();$('#bDriveX').focus()};
 const exitDrive=()=>{driveOn=false;$('#drive').hidden=true;wake();tint();$('#bDrive').focus()};
 $('#bDriveX').onclick=exitDrive;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&driveOn)exitDrive()});
-$('#fab').onclick=openChat;$('#scrim').onclick=closeChat;$('#bChatX').onclick=closeChat;$('#bRep').onclick=e=>copyReport(e.currentTarget);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#chat').classList.contains('on')&&!$('#set').classList.contains('on'))closeChat()});
-let sample=null,tts=null,dict=null,speakOn=false,busy=false;const msgs=[];
+$('#bCopyAll').onclick=e=>copyAll(e.currentTarget);
 function snap(){const o={};for(const k in P)if(cur[k]!=null&&k!=='fsys'){const d=disp(k,cur[k]);o[P[k].label]=d.t+' '+d.u}if(cur.fsys!=null)o['Fuel system']=FSYS[cur.fsys]||cur.fsys;return o}
 function stats(){const o={};for(const k in P){const a=rows.map(r=>r[k]).filter(v=>v!=null);if(!a.length||k==='fsys')continue;const f=v=>disp(k,v).t;o[P[k].label]={unit:disp(k,a[0]).u,latest:f(a.at(-1)),min:f(Math.min(...a)),max:f(Math.max(...a)),avg:f(avg(a)),samples:a.length}}return o}
-const TOOLS=[
- {name:'get_live_data',description:'Latest reading for every sensor the car reports, in the user\'s display units, plus the data source.',execute:()=>({source,readings:snap()})},
- {name:'get_trouble_codes',description:'Stored and pending trouble codes, check-engine light status, freeze frame and emissions readiness monitors.',execute:()=>({stored:codes,pending,mil:mon?.mil,readiness:mon?.list,freeze_frame:ff&&{code:ff.code,values:Object.fromEntries(Object.entries(ff.vals).map(([k,v])=>[P[k].label,disp(k,v).t+' '+disp(k,v).u]))}})},
- {name:'get_history',description:'Min, max, average and latest for each sensor over this session.',execute:()=>stats()},
- {name:'get_health_checks',description:'The app\'s automatic health checks (cooling/head gasket, thermostat, fuel trims, catalytic converter, O2, charging, idle, timing) with status and values.',execute:()=>health().map(h=>({check:h.t,status:h.s,value:h.v,detail:h.p}))},
- {name:'get_trip',description:'Current trip: distance, fuel used, average economy, peaks, 0-60 result.',execute:()=>{renderTrip();const s={};document.querySelectorAll('#stats .stat').forEach(e=>{s[e.firstChild.textContent]=e.querySelector('b').textContent+' '+(e.lastChild.textContent||'')});return{...s,zero_to_sixty_s:z.best}}},
- {name:'get_maintenance',description:'Odometer, engine, owner notes and the service schedule with miles left or overdue.',execute:()=>({odometer_mi:odo(),engine:$('#eng').selectedOptions[0].text,notes:$('#notes').value,items:maintState().map(m=>({item:m.n,interval_mi:m.iv,last_done_mi:m.last,miles_left:m.left==null?null:Math.round(m.left)}))})}];
-function sys(){return`You are a friendly, practical car mechanic built into an OBD-II car reader app, talking with the owner of a ${$('#veh').value||'car'} (${$('#eng').selectedOptions[0].text}). Owner notes: ${$('#notes').value||'none'}. The app reads the car through an ELM327/OBDLink adapter, a demo simulation or an imported log. Data source now: ${source==='none'?'nothing connected yet':source}${source==='demo'?' (simulated, not their real car: say so when relevant)':''}. Use the tools to check readings, codes, health checks, trip and maintenance before answering anything about the car. Answers are read on a phone and may be spoken aloud: plain sentences, no markdown, usually under 120 words unless asked for more. Give normal ranges and a clear next step. Be firm on safety (coolant above about 105°C/221°F means stop driving; never open a hot radiator cap). Units the user sees: ${imperial?'°F, mph, mpg':'°C, km/h, L/100km'}. Be honest when OBD data can’t tell you something, and don’t promise performance gains from tuning.`}
-function bubble(cls,t){const d=document.createElement('div');d.className='m '+cls;d.textContent=t;$('#log').append(d);$('#log').scrollTop=1e9;return d}
-async function ask(q){q=q.trim();if(!q||busy)return;if(!sample){bubble('sys','Chat with Claude is only available on the claude.ai version of this page.');return}
- busy=true;$('#bSend').disabled=true;$('#q').value='';bubble('u',q);msgs.push({role:'user',content:q});const b=bubble('a','Thinking…');
- const input=msgs.map((m,i)=>i===0?{role:'user',content:sys()+'\n\nOwner: '+m.content}:m);
- try{const r=await sample(input,{tools:TOOLS,cache:false,onText:({text})=>{b.textContent=text;$('#log').scrollTop=1e9}});
-  b.textContent=r.text;msgs.push({role:'assistant',content:r.text});if(speakOn&&tts)tts.speak(r.text.slice(0,2000)).catch(()=>{})}
- catch(e){msgs.pop();b.className='m sys';b.textContent=e.code==='rate_limited'?'Too many questions at once. Wait a moment and try again.':e.code==='not_granted'?'Chat with Claude was turned off for this page.':'Something went wrong. Try again.'}
- busy=false;$('#bSend').disabled=false}
-$('#ask').onsubmit=e=>{e.preventDefault();ask($('#q').value)};
-const CH=['Anything look wrong right now?','Is my engine running hot?','Explain my trouble codes','Are my fuel trims normal?','What maintenance is due?','How’s my head gasket looking?'];
-$('#chips').innerHTML=CH.map(c=>`<button type="button">${esc(c)}</button>`).join('');
-$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
-$('#bSpk').onclick=()=>{speakOn=!speakOn;$('#bSpk').classList.toggle('on',speakOn);if(!speakOn)tts?.stop()};
-let listening=false;
-$('#bMic').onclick=()=>{if(!dict)return;if(listening){dict.stop().then(()=>ask($('#q').value)).catch(()=>{});return}dict.start().catch(e=>{if(e?.code==='not_granted')$('#bMic').classList.add('hide')})};
-(async()=>{if(!window.claude?.use){$('#log').innerHTML='';const d=bubble('a','Live chat works in the Claude version of this app. Here, tap below to copy a full report of your car (readings, codes, health checks and recent drives), then paste it into any Claude chat. ');const b=document.createElement('button');b.className='pri';b.style.cssText='margin-top:10px;width:100%';b.textContent='Copy report for Claude';b.onclick=()=>copyReport(b);d.append(document.createElement('br'),b);$('#ask').classList.add('hide');$('#chat').classList.add('lite');d.append(document.createElement('br'));const a=document.createElement('a');a.href='https://claude.ai/artifact/4q288GtL9g2tUiB2svdYT2';a.textContent='Open the Claude version';a.target='_blank';a.rel='noopener';a.style.color='var(--acc2)';d.append(a);$('#chips').classList.add('hide');return}
- const[s,t,d,w]=await Promise.all(['sample','tts','dictation','downloads'].map(n=>claude.use(n).catch(()=>null)));sample=s;tts=t;dict=d;dl=w;
- if(!s)bubble('sys','Chat with Claude isn’t available in this view.');if(t)$('#bSpk').classList.remove('hide');
- if(d){$('#bMic').classList.remove('hide');let base='';
-  d.onState(({state})=>{listening=state==='listening';$('#bMic').classList.toggle('on',listening);if(listening)base=$('#q').value?$('#q').value+' ':''});
-  d.onPartial(({text})=>{$('#q').value=base+text});d.onFinal(({text})=>{base+=text+' ';$('#q').value=base})}})();
+(async()=>{if(window.claude?.use)dl=await claude.use('downloads').catch(()=>null)})();
 
 const h0=location.hash.slice(1);if(['dash','health','maint','manuals','trip'].includes(h0))setTab(h0);
 render();renderMaint();tint();setTimeout(autoConnect,300);
