@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Movie Collection</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1660d8">
+<meta name="theme-color" content="#0e1014">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Movies">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a friendly home-shelf app, quick to scan and tap, tuned by its owner.
    IDEA: a wall of disc cases you can rearrange: poster wall, list, streaming-style rows, and a stats board.
@@ -179,11 +179,77 @@ a.btn{text-decoration:none;display:inline-grid;place-items:center}
 @media (prefers-reduced-motion:reduce){.case{transition:none}}
 @media(max-width:600px){h1{font-size:24px}.grid:not(.compact){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
+/* ===== UI 2: shared look with Vesta / PC RGB Control (dark base, violet accent, Inter, 16px cards) ===== */
+:root{--accent:#8b5cf6;
+ --bg:light-dark(#f5f6fa,#0e1014);--card:light-dark(#fff,#15181f);--ink:light-dark(#12151c,#e8eaf0);
+ --mute:light-dark(#5d6472,#9aa1b2);--line:light-dark(#dfe2ea,#22262f);--chip:light-dark(#eceef5,#1c2029);--r:16px}
+body{font:16px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h3,.sheet h2,.ttl,.kpi b,.dscore,.pick b,.thumb,.cover b,.cover i,.band,.pill,.dposter{font-family:Inter,system-ui,sans-serif}
+header{padding:10px 14px 10px;padding-top:max(10px,env(safe-area-inset-top));background:var(--bg)}
+.top{flex-wrap:nowrap;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--accent);flex:none;display:grid;place-items:center}
+.logo::after{content:"";width:0;height:0;border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+h1{font-size:19px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:8px;line-height:1.2}
+#count{margin:0;font:600 12px Inter;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+#openAdd{margin-left:0}
+.ibtn{width:42px;height:42px;border-radius:12px;background:var(--card)}
+#openAdd{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{margin-top:10px;gap:8px}
+input[type=search],select{background:var(--card);border-radius:12px;font-size:15px}
+input[type=search]{border-radius:14px}
+.btn{border-radius:12px;font-weight:600}
+.seg{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.seg button.on{background:var(--accent);color:#fff;box-shadow:none}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:14px 12px 96px}
+h3{font:700 12px/1 Inter;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:22px 0 10px;align-items:center}
+h3 small{font:600 11px Inter;letter-spacing:0;text-transform:none;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+/* cards */
+.case{border-radius:var(--r);position:relative;background:var(--card);border:1px solid var(--line)}
+.case:hover{transform:none}
+.band{position:absolute;z-index:3;left:8px;top:8px;height:22px;padding:0 9px;border-radius:999px;font:700 11px Inter;letter-spacing:.02em;box-shadow:0 1px 4px #0006}
+.compact .band{height:18px;font-size:10px;padding:0 7px;left:6px;top:6px}
+.f-4k{background:#0b0b0d;box-shadow:inset 0 0 0 1px #c9a227}
+.star{left:auto;right:7px;top:8px;background:#0009;color:#ffd24a;backdrop-filter:blur(4px);border-radius:999px;padding:2px 8px;font-weight:700}
+.flags{top:36px}
+.cover b{font-weight:700;letter-spacing:-.2px}
+.body{padding:9px 11px 11px}
+.ttl{font:600 14px/1.25 Inter}
+.meta{font-size:12.5px}
+.pc .cover{border-radius:12px}
+.pc .pt{font-weight:500}
+.list,.panel,.kpi{border-radius:var(--r)}
+.li .ttl{font-size:15px}
+.kpi b{font-weight:700;font-size:26px}
+.pick{border-radius:var(--r);background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000))}
+.pick b{font-weight:700;font-size:17px}
+/* sheets */
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--card)}
+dialog::backdrop{background:#000b}
+.sheet h2{font-weight:700;font-size:21px;letter-spacing:-.2px}
+.sheet h4,.fs legend{font:700 12px Inter;text-transform:uppercase;letter-spacing:.09em;color:var(--mute)}
+.dscore{font-weight:700}
+.tog.on{background:var(--accent)}
+/* bottom nav: attached to the screen edge, full width, not floating */
+#lnav{left:0;right:0;bottom:0;transform:none;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 4px env(safe-area-inset-bottom);justify-content:space-around;gap:0}
+#lnav button{flex:1;min-width:0;border-radius:0;padding:9px 2px 8px;position:relative;font:600 11px Inter}
+#lnav button.on{background:none;color:var(--accent)}
+#lnav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom));border-radius:12px;font-weight:500}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (max-width:600px){
+ #lnav{left:0;right:0;transform:none}
+ #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+ main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+ .top h1{font-size:19px}
+}
 </style>
 </head>
 <body>
 <header>
- <div class="top"><h1>Movies<span id="count"></span></h1><button class="ibtn" id="openAdd" aria-label="Add a movie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ibtn" id="openCust" aria-label="Customize"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+ <div class="top"><div class="brand"><i class="logo" aria-hidden="true"></i><h1>Movies<span id="count"></span></h1></div><button class="ibtn" id="openAdd" aria-label="Add a movie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ibtn" id="openCust" aria-label="Customize"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
  <div class="row srow">
   <input id="q" type="search" placeholder="Search titles, actors, directors…" aria-label="Search" enterkeyhint="search">
   <button class="btn" id="openFilt">Filters<span id="fcount"></span></button>
@@ -200,7 +266,7 @@ a.btn{text-decoration:none;display:inline-grid;place-items:center}
 <dialog id="filt"><div class="sheet" id="filtBody"></div></dialog>
 <dialog id="dlg"><div class="sheet" id="dlBody"></div></dialog>
 <dialog id="add"><div class="sheet" id="addBody"></div></dialog>
-<input type="file" id="scanFile" accept="image/*" capture="environment" hidden><input type="file" id="scanPick" accept="image/*" hidden>
+<input type="file" id="scanFile" accept="image/*" capture="environment" hidden><input type="file" id="scanPick" accept="image/*" hidden><input type="file" id="scanMany" accept="image/*" multiple hidden>
 <dialog id="cust"><div class="sheet" id="custBody"></div></dialog>
 <input type="file" id="oneFile" accept="image/*" hidden>
 <input type="file" id="manyFiles" accept="image/*" multiple hidden>
@@ -777,8 +843,8 @@ const items=RAW.split("\n").map((l,i)=>{const[t,y,f,ty,g,lo,n]=l.split("|");cons
   key:slug(clean(t))+"-"+(y||"x"),nt:norm(clean(t)),k:(t+" "+(n||"")+" "+(g||"")+" "+(d||"")+" "+(cast||"")).toLowerCase()}});
 
 /* settings (this device) */
-const DEF={tvHook:"http://192.168.1.104/api/webhook/movies-to-tv",layout:"browse",group:"none",size:150,theme:"auto",accent:"#1660d8",coverBy:"genre",coverStyle:"art",showRating:true,showMeta:true,showLoc:true,showFlag:true};
-let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem("mc-settings")||"{}"))}catch(e){}
+const DEF={tvHook:"http://192.168.1.104/api/webhook/movies-to-tv",layout:"browse",group:"none",size:150,theme:"dark",accent:"#8b5cf6",coverBy:"genre",coverStyle:"art",showRating:true,showMeta:true,showLoc:true,showFlag:true};
+let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem("mc-settings")||"{}"))}catch(e){}try{if(!localStorage.getItem("mc-ui2")){localStorage.setItem("mc-ui2","1");if(!S.accent||S.accent==="#1660d8")S.accent="#8b5cf6";S.theme="dark"}}catch(e){}
 if(!["posters","compact","list","browse","stats"].includes(S.layout))S.layout="browse";
 let st={q:"",sort:"title",fmt:null,genre:null,loc:null,type:null,list:null};
 try{Object.assign(st,JSON.parse(localStorage.getItem("mc-state")||"{}"),{q:""})}catch(e){}
@@ -1080,7 +1146,7 @@ const addDlg=document.getElementById("add"),addBody=document.getElementById("add
 const opt=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===sel?" selected":""}>${esc(v)}</option>`).join("");
 function renderAdd(v={}){const g=Object.keys(GCOL);
  addBody.innerHTML=`<h2>Add a movie</h2>
- <div class="acts"><button class="btn pri" id="scanBtn" ${sampleFn?"":"hidden"}>Take a photo of the cover</button><button class="btn" id="scanPickBtn" ${sampleFn?"":"hidden"}>Choose a photo</button></div>
+ <div class="acts"><button class="btn pri" id="scanBtn" ${sampleFn?"":"hidden"}>Take a photo of the cover</button><button class="btn" id="scanPickBtn" ${sampleFn?"":"hidden"}>Choose a photo</button><button class="btn" id="scanManyBtn" ${sampleFn?"":"hidden"}>Scan several photos</button></div>
  <p class="hint" id="scanMsg">${sampleFn?"Take a photo of the case front and Claude fills in the details. You can edit before saving.":"Type the title below."}</p>
  <label for="aT">Title</label><input id="aT" value="${esc(v.t||"")}" autocomplete="off">
  <div class="two"><div><label for="aY">Year</label><input id="aY" inputmode="numeric" maxlength="4" value="${v.y||""}"></div>
@@ -1093,16 +1159,21 @@ function renderAdd(v={}){const g=Object.keys(GCOL);
  <div class="acts"><button class="btn pri" id="aSave">Add to collection</button><button class="btn" id="aCancel">Cancel</button></div>
  <p class="hint">Posters and TMDB details can be added afterwards from the movie's page.</p>`}
 document.getElementById("openAdd").addEventListener("click",()=>{if(!db){toast("Adding is available to the app's owner");return}renderAdd();addDlg.showModal()});
-async function shrinkScan(file){let im;try{im=await createImageBitmap(file)}catch(e){im=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),g=new Image();g.onload=()=>res(g);g.onerror=()=>rej(new Error("unreadable photo"));g.src=u})}
+async function shrinkScan(file){let im;try{im=await createImageBitmap(file,{resizeWidth:1024,resizeQuality:"low"})}catch(e0){try{im=await createImageBitmap(file)}catch(e){im=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),g=new Image();g.onload=()=>res(g);g.onerror=()=>rej(new Error("unreadable photo"));g.src=u})}}
  const w=im.width||im.naturalWidth,h=im.height||im.naturalHeight;const s=Math.min(1,1024/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("couldn't prepare photo")),"image/jpeg",.85))}
 addBody.addEventListener("click",async e=>{const id=e.target.id;
  if(id==="aCancel"){addDlg.close();return}
- if(id==="scanBtn"){document.getElementById("scanFile").click();return}if(id==="scanPickBtn"){document.getElementById("scanPick").click();return}
+ if(id==="scanBtn"){freeForCamera();document.getElementById("scanFile").click();return}if(id==="scanPickBtn"){document.getElementById("scanPick").click();return}
  if(id==="aSave"){const t=document.getElementById("aT").value.trim();if(!t){toast("Enter a title");return}
   const y=parseInt(document.getElementById("aY").value)||null;const v={t,y,fc:aF.value,g:aG.value,lo:aL.value,ty:aTy.value,d:aD.value.trim(),cast:aC.value.trim()};
   const did=slug(t)+"-"+(y||"x");if(items.some(x=>x.key===did&&x.i<BASE||x.added===did)){toast("That one is already in your collection");return}
   try{await db.collection("added").doc(did).set(v);addDlg.close();toast("Added "+t)}catch(err){toast("Couldn't save that")}}});
-const onScan=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!sampleFn)return;const m=document.getElementById("scanMsg");m.textContent="Reading the cover…";
+let freed=false;
+function freeForCamera(){try{localStorage.setItem("mc-addopen",String(Date.now()))}catch(e){}freed=true;document.getElementById("main").innerHTML="";document.getElementById("lnav").style.display="none"}
+function restoreAfterCamera(){try{localStorage.removeItem("mc-addopen")}catch(e){}if(!freed)return;freed=false;document.getElementById("lnav").style.display="";render()}
+document.getElementById("scanFile").addEventListener("cancel",restoreAfterCamera);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>{if(freed&&!document.getElementById("scanFile").files.length)restoreAfterCamera()},2500)});
+const onScan=async e=>{const f=e.target.files[0];e.target.value="";restoreAfterCamera();if(!f||!sampleFn)return;const m=document.getElementById("scanMsg");m.textContent="Reading the cover…";
  try{const blob=await shrinkScan(f);const r=await sampleFn(`This photo shows the front of a physical movie or TV disc case. Identify it. Reply with ONLY a JSON object: {"title":string,"year":number or null,"format":"Blu-ray"|"4K UHD"|"DVD"|"Box set" (from the case),"genre":one of ${Object.keys(GCOL).join(", ")},"director":string,"cast":"up to 4 lead actors, comma separated"}. Use "" for anything you are not sure about. Do not guess a title you cannot read or recognize: use "".`,{images:[blob],modelTier:"quick"});
   const j=JSON.parse((r.text.match(/\{[\s\S]*\}/)||["{}"])[0]);
   if(!j.title){m.textContent="Couldn't read that cover. Try a closer photo or type the title.";return}
@@ -1110,9 +1181,45 @@ const onScan=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!sampl
   renderAdd({t:j.title,y:j.year,fc,g:j.genre,d:j.director,cast:j.cast});document.getElementById("scanMsg").textContent="Check the details, then save."}
  catch(err){const why=String((err&&(err.code||err.message))||err).slice(0,80);m.textContent=err&&err.code==="not_granted"?"Scanning wasn't allowed. Type the title instead.":"Scan failed ("+why+"). Try Choose a photo, or type the title."}};
 document.getElementById("scanFile").addEventListener("change",onScan);document.getElementById("scanPick").addEventListener("change",onScan);
+try{const t=+localStorage.getItem("mc-addopen");if(t&&Date.now()-t<300000){localStorage.removeItem("mc-addopen");setTimeout(()=>{if(db&&!addDlg.open){renderAdd();document.getElementById("scanMsg").textContent="The page restarted while the camera was open. Take the photo again, or tap Choose a photo.";addDlg.showModal()}},1800)}}catch(e){}
 (async()=>{if(!(window.claude&&claude.use))return;try{const s=await claude.use("sample");if(s&&s.limits&&(await s.limits()).images)sampleFn=s}catch(e){}})();
 (async()=>{if(!(window.claude&&claude.use))return;let d2=null;try{d2=await claude.use("db")}catch(e){}if(!d2)return;
  d2.collection("added").onSnapshot(s=>{items.length=BASE;s.docs.forEach(d=>{const v=d.data();if(v&&v.t)addItem(d.id,v)});render()},()=>{})})();
+async function tilesFor(file){let im;try{im=await createImageBitmap(file,{resizeWidth:1800,resizeQuality:"medium"})}catch(e){im=await createImageBitmap(file)}
+ const W=im.width,H=im.height;const cut=(sx,sy,sw,sh,max)=>{const k=Math.min(1,max/Math.max(sw,sh));const c=document.createElement("canvas");c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext("2d").drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("couldn't prepare photo")),"image/jpeg",.85))};
+ const out=[await cut(0,0,W,H,1280)];const long=Math.max(W,H),short=Math.min(W,H);
+ if(long/short>=1.25){const o=Math.round(long*.08);if(H>=W){const h=Math.round(H/2)+o;out.push(await cut(0,0,W,h,1600),await cut(0,H-h,W,h,1600))}else{const w=Math.round(W/2)+o;out.push(await cut(0,0,w,H,1600),await cut(W-w,0,w,H,1600))}}
+ return out}
+
+/* scan several photos (each photo may show one case or a whole shelf) */
+let bulk=[];
+const haveKey=t=>{const k=slug(clean(t.t))+"-"+(t.y||"x");return items.some(x=>x.key===k)};
+function renderBulk(msg){const done=!msg;
+ addBody.innerHTML=`<h2>Scan several photos</h2><p class="hint" id="bMsg">${esc(msg||bulk.length+" found. Uncheck anything wrong, fix titles, then add.")}</p>
+ <label for="bL">Shelf for all of these</label><select id="bL">${opt(LOC,window.__bl||"R1")}</select>
+ <div id="bRows">${bulk.map((r,i)=>`<div class="brw" data-r="${i}" style="display:grid;grid-template-columns:auto 1fr 72px;gap:6px;align-items:center;margin:10px 0 0">
+  <input type="checkbox" data-k="on" ${r.on?"checked":""} style="width:22px;height:22px" aria-label="Include">
+  <input data-k="t" value="${esc(r.t)}" aria-label="Title"><input data-k="y" value="${r.y||""}" inputmode="numeric" maxlength="4" aria-label="Year">
+  <span></span><select data-k="fc">${opt(FMT,r.fc)}</select><span class="hint" style="margin:0">${r.dup?"already have":""}</span></div>`).join("")}</div>
+ <div class="acts"><button class="btn pri" id="bSave" ${done&&bulk.length?"":"disabled"}>Add selected</button><button class="btn" id="bBack">Back</button></div>`}
+addBody.addEventListener("input",e=>{const row=e.target.closest(".brw");if(row){const r=bulk[+row.dataset.r],k=e.target.dataset.k;if(k==="on")r.on=e.target.checked;else if(k==="y")r.y=parseInt(e.target.value)||null;else r[k]=e.target.value}});
+addBody.addEventListener("change",e=>{const row=e.target.closest(".brw");if(row&&e.target.tagName==="SELECT")bulk[+row.dataset.r].fc=e.target.value;if(e.target.id==="bL")window.__bl=e.target.value});
+addBody.addEventListener("click",async e=>{const id=e.target.id;
+ if(id==="scanManyBtn"){document.getElementById("scanMany").click();return}
+ if(id==="bBack"){renderAdd();return}
+ if(id==="bSave"){const L=document.getElementById("bL").value;const sel=bulk.filter(r=>r.on&&r.t.trim());if(!sel.length){toast("Nothing selected");return}
+  let n=0;const seen=new Set();try{for(const r of sel){const did=slug(r.t.trim())+"-"+(r.y||"x");if(seen.has(did)||haveKey({t:r.t.trim(),y:r.y}))continue;seen.add(did);
+   await db.collection("added").doc(did).set({t:r.t.trim(),y:r.y||null,fc:r.fc,g:r.g||"Family",lo:L,ty:"M",d:r.d||"",cast:r.cast||""});n++}
+   addDlg.close();toast(n+" added")}catch(err){toast("Couldn't save all of them")}}});
+document.getElementById("scanMany").addEventListener("change",async e=>{const files=[...e.target.files];e.target.value="";if(!files.length||!sampleFn)return;
+ bulk=[];renderBulk("Reading photo 1 of "+files.length+"…");
+ for(let i=0;i<files.length;i++){const m=document.getElementById("bMsg");if(m)m.textContent="Reading photo "+(i+1)+" of "+files.length+"… ("+bulk.length+" found)";
+  try{const blobs=await tilesFor(files[i]);const r=await sampleFn(`The first image is a photo of one or more physical movie or TV disc cases (a single case front, several cases laid out on a floor or table, or a shelf with spines). The photo may be rotated sideways. Any further images are zoomed halves of that same photo, so each title can appear more than once: list each case once. List every title you can clearly read or recognize. Reply with ONLY a JSON array: [{"title":string,"year":number or null,"format":"Blu-ray"|"4K UHD"|"DVD"|"Box set" (from the case if visible, else "Blu-ray"),"genre":one of ${Object.keys(GCOL).join(", ")},"director":string,"cast":"up to 4 lead actors, comma separated"}]. Skip anything you cannot read. Return [] if there are none.`,{images:blobs,modelTier:"default"});
+   let arr=[];try{arr=JSON.parse((r.text.match(/\[[\s\S]*\]/)||["[]"])[0])}catch(x){}
+   arr.forEach(j=>{if(!j||!j.title)return;const fc={"Blu-ray":"B","4K UHD":"K","DVD":"D","Box set":"X"}[j.format]||"B";const row={t:String(j.title),y:j.year?+j.year:null,fc,g:Object.keys(GCOL).includes(j.genre)?j.genre:"Family",d:j.director||"",cast:j.cast||"",on:true};if(bulk.some(b=>slug(b.t)===slug(row.t)&&b.y===row.y))return;row.dup=haveKey(row);if(row.dup)row.on=false;bulk.push(row)})}
+  catch(err){const m2=document.getElementById("bMsg");if(m2)m2.textContent="Photo "+(i+1)+" failed ("+String((err&&(err.code||err.message))||err).slice(0,60)+"). Carrying on…"; await new Promise(r=>setTimeout(r,900))}}
+ renderBulk(bulk.length?"":"Couldn't read any titles. Try clearer photos.");if(!bulk.length){const m3=document.getElementById("bMsg");if(m3)m3.textContent="Couldn't read any titles. Try clearer photos."}});
+
 }
 </script>
 </body>
