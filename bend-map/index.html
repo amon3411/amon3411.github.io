@@ -2,104 +2,177 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bend Tree &amp; BLM Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a1f2b">
+<title>Bend to Eugene Tree Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--red:#8a1f2b;--ink:#1d1d1b;--card:#fffdf8;--muted:#6b6660}
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font:15px/1.4 Inter,system-ui,sans-serif;color:var(--ink)}
-  #map{position:absolute;inset:0}
-  header{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1000;
-    background:var(--red);color:#fff;padding:8px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);
-    font:600 17px Fraunces,Georgia,serif;white-space:nowrap}
-  .sheet{position:absolute;z-index:1000;left:12px;bottom:12px;width:300px;max-height:calc(100% - 80px);
-    background:var(--card);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
-  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--red);color:#fff;cursor:pointer}
-  .sheet-head h2{margin:0;font:600 17px Fraunces,Georgia,serif}
-  .chev{transition:transform .2s;font-size:14px}
-  .sheet.closed .chev{transform:rotate(180deg)}
-  .sheet.closed .body{display:none}
-  .body{overflow-y:auto;padding:10px 12px 14px}
-  .sec{font-size:12px;font-weight:600;color:var(--muted);margin:10px 2px 6px}
-  .tree{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid #e8e2d8;background:#fff;
-    border-radius:12px;padding:9px 10px;margin-bottom:7px;cursor:pointer;font:inherit;color:inherit;min-height:44px}
-  .tree:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-  .tree.off{opacity:.45}
-  .sw{width:22px;height:22px;border-radius:6px;flex:none;border:2px dashed;margin-top:1px}
-  .tree b{display:block;font-size:14px}
-  .tree span.where{font-size:12px;color:var(--muted)}
-  .tree .tags{font-size:11.5px;margin-top:3px}
-  .pro{color:#2e7d32}.con{color:#b23a3a}
-  .land{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:13px;padding:0 2px}
-  .land div{display:flex;align-items:center;gap:7px}
-  .box{width:16px;height:12px;border:1px solid #777;flex:none}
-  .ctl{display:flex;gap:8px;margin-top:12px}
-  .ctl button{flex:1;min-height:44px;border-radius:10px;border:1px solid #d8d0c4;background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
-  .ctl button.on{background:var(--red);color:#fff;border-color:var(--red)}
-  .op{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}
-  .op input{flex:1;accent-color:var(--red)}
-  .note{font-size:11px;color:var(--muted);margin-top:10px}
-  .gps{position:absolute;z-index:1000;right:12px;top:110px;display:flex;align-items:center;gap:8px;min-height:44px;
-    padding:8px 14px;border-radius:999px;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 13px Inter,sans-serif;cursor:pointer;max-width:60vw}
-  .gps .dot{width:12px;height:12px;border-radius:50%;background:#999;flex:none}
-  .gps.ok .dot{background:#1976d2;box-shadow:0 0 0 4px #1976d233}
-  .gps.wait .dot{background:#f9a825}
-  .gps.err .dot{background:#d32f2f}
-  .modal{position:fixed;inset:0;z-index:2000;background:rgba(20,10,10,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-  .modal[hidden]{display:none}
-  .mcard{background:var(--card);border-radius:18px;max-width:380px;width:100%;padding:22px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4);text-align:left}
-  .mpin{width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:24px;margin-bottom:10px}
-  .mcard h2{margin:0 0 8px;font:600 21px Fraunces,Georgia,serif}
-  #locBody{font-size:15px}#locBody ol{padding-left:20px;margin:8px 0 0}#locBody li{margin-bottom:6px}
-  .mbtns{display:flex;gap:10px;margin-top:16px}
-  .mbtns button{flex:1;min-height:46px;border-radius:12px;border:1px solid #d8d0c4;background:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
-  .mbtns .primary{background:var(--red);color:#fff;border-color:var(--red)}
-  .leaflet-popup-content a{font-weight:600;color:var(--red)}
-  .leaflet-popup-content{font:14px/1.4 Inter,sans-serif}
-  .leaflet-popup-content b{font:600 16px Fraunces,Georgia,serif}
-  @media(max-width:600px){
-    header{font-size:15px;top:8px}
-    .sheet{left:8px;right:8px;bottom:8px;width:auto;max-height:55%}
-  }
+/*
+  Design plan
+  Color: tree-farm red #8a1f2b (from the "Know your tree" card), snow #fbfaf7, bark #22201c,
+         moss #3c5a3a, mist #ebe6dc. Tree zones keep their own map colors.
+  Type: Alegreya (routed-wood trail-sign feel) for names; Public Sans (Forest Service signage) for everything else.
+  Layout: map fills the screen. Red bar attached to the top edge. Panel attached to the screen edge:
+          bottom sheet on phones, left column on wide screens. Three tabs: Trees, Drive, Map.
+  Principles: the map is the hero; the panel is quiet; one accent color; nothing floats except map controls.
+*/
+:root{--red:#8a1f2b;--red-d:#6e1822;--snow:#fbfaf7;--bark:#22201c;--moss:#3c5a3a;--mist:#ebe6dc;--muted:#6a645b;
+  --top:calc(56px + env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:15px/1.45 "Public Sans",system-ui,sans-serif;color:var(--bark);background:var(--mist)}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+
+/* top bar — attached to the top edge */
+.bar{position:fixed;top:0;left:0;right:0;z-index:1001;height:var(--top);padding:env(safe-area-inset-top) 12px 0 16px;
+  background:var(--red);color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 var(--red-d)}
+.bar h1{margin:0;font:700 21px/1 Alegreya,Georgia,serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gps{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:0;border-radius:20px;
+  background:rgba(255,255,255,.14);color:#fff;font-weight:600;font-size:13px;cursor:pointer;max-width:55vw}
+.gps span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gps .dot{width:10px;height:10px;border-radius:50%;background:#cfc8bd;flex:none}
+.gps.ok .dot{background:#64b5f6;box-shadow:0 0 0 4px rgba(100,181,246,.35)}
+.gps.wait .dot{background:#f2b705}
+.gps.err .dot{background:#ff8a80}
+
+#map{position:fixed;top:var(--top);left:0;right:0;bottom:0}
+
+/* panel — attached to the bottom edge on phones */
+.panel{position:fixed;z-index:1000;left:0;right:0;bottom:0;background:var(--snow);
+  border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(34,32,28,.22);display:flex;flex-direction:column;
+  height:min(58vh,520px);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+.panel.peek{height:calc(108px + env(safe-area-inset-bottom))}
+.grip{border:0;background:none;width:100%;padding:8px 0 2px;cursor:pointer}
+.grip::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#cfc8bd;margin:auto}
+.tabs{display:flex;border-bottom:1px solid var(--mist);padding:0 8px}
+.tabs button{flex:1;min-height:46px;border:0;background:none;font-weight:600;color:var(--muted);cursor:pointer;
+  border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--red);border-bottom-color:var(--red)}
+.pane{overflow-y:auto;padding:12px 14px 18px;flex:1}
+.pane[hidden]{display:none}
+.hint{font-size:13px;color:var(--muted);margin:0 2px 10px}
+
+.tree{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;width:100%;text-align:left;
+  padding:11px 4px;border:0;border-bottom:1px solid var(--mist);background:none;cursor:pointer}
+.tree:last-child{border-bottom:0}
+.tree .sw{width:22px;height:22px;border-radius:6px;border:2.5px dashed;margin-top:2px}
+.tree b{font:700 17px/1.2 Alegreya,Georgia,serif;display:block}
+.tree .where{font-size:13px;color:var(--muted);display:block;margin-top:1px}
+.tree .pc{font-size:13px;margin-top:4px;display:block}
+.tree .eye{font-size:12px;font-weight:600;color:var(--muted);padding-top:3px}
+.tree.off{opacity:.42}
+.pro{color:var(--moss)}.con{color:#a3323d}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--red);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:2px;font-family:"Public Sans",sans-serif}
+
+.h{font:700 17px Alegreya,Georgia,serif;margin:16px 2px 8px}
+.h:first-child{margin-top:2px}
+.pass{padding:10px 2px;border-bottom:1px solid var(--mist)}
+.pass b{display:block;font-weight:700}
+.pass p{margin:2px 0 6px;font-size:13px;color:var(--muted)}
+.pass .warn{color:#a3323d;font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a,.links button{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:8px;
+  border:1px solid #d6cfc3;background:#fff;color:var(--bark);text-decoration:none;font-weight:600;font-size:13px;cursor:pointer}
+.towns{display:flex;flex-wrap:wrap;gap:8px}
+.towns button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #d6cfc3;background:#fff;font-weight:600;cursor:pointer}
+
+.seg{display:flex;border:1px solid #d6cfc3;border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:#fff;font-weight:600;cursor:pointer}
+.seg button+button{border-left:1px solid #d6cfc3}
+.seg button.on{background:var(--red);color:#fff}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.row input[type=range]{flex:1;accent-color:var(--red)}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.land{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+.land div{display:flex;align-items:center;gap:8px}
+.box{width:18px;height:12px;border:1px solid #8c857a;flex:none}
+.fine{font-size:12px;color:var(--muted);margin:14px 2px 0}
+
+/* wide screens: panel attached to the left edge */
+@media(min-width:900px){
+  #map{left:380px}
+  .panel{top:var(--top);right:auto;width:380px;height:auto;border-radius:0;box-shadow:1px 0 0 #d6cfc3}
+  .panel.peek{height:auto}
+  .grip{display:none}
+}
+
+/* popups */
+.leaflet-popup-content{font:14px/1.45 "Public Sans",sans-serif;margin:12px 14px}
+.leaflet-popup-content b.t{font:700 17px Alegreya,Georgia,serif}
+.leaflet-popup-content a{color:var(--red);font-weight:700}
+.town-lbl{background:none;border:0;box-shadow:none;font:700 13px "Public Sans",sans-serif;color:var(--bark);
+  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.town-lbl::before{display:none}
+
+/* location dialog */
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(34,32,28,.55);display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.mcard{background:var(--snow);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.modal{align-items:center}.mcard{border-radius:16px}}
+.mcard h2{margin:0 0 8px;font:700 22px Alegreya,Georgia,serif}
+#locBody ol{padding-left:20px;margin:8px 0 0}#locBody li{margin-bottom:6px}
+.mbtns{display:flex;gap:10px;margin-top:18px}
+.mbtns button{flex:1;min-height:48px;border-radius:10px;border:1px solid #d6cfc3;background:#fff;font-weight:700;cursor:pointer}
+.mbtns .primary{background:var(--red);border-color:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
 </style>
 </head>
 <body>
-<div id="map"></div>
-<header>🌲 Bend Christmas Tree Map</header>
-<div class="modal" id="locModal" hidden>
-  <div class="mcard" role="dialog" aria-labelledby="locTitle">
-    <div class="mpin">📍</div>
-    <h2 id="locTitle">Use your location?</h2>
-    <div id="locBody"></div>
-    <div class="mbtns"><button id="locSkip">Not now</button><button id="locAllow" class="primary">Allow location</button></div>
-  </div>
-</div>
-<button class="gps" id="gps" aria-label="Center on my location"><span class="dot"></span><span id="gpsTxt">Locate me</span></button>
+<header class="bar">
+  <h1>Christmas tree map</h1>
+  <button class="gps" id="gps" aria-label="Show my location"><span class="dot"></span><span id="gpsTxt">Locate me</span></button>
+</header>
 
-<div class="sheet" id="sheet">
-  <div class="sheet-head" id="toggle"><h2>Know your tree</h2><span class="chev">▼</span></div>
-  <div class="body">
-    <div class="sec">Tap a tree to show or hide it</div>
-    <div id="trees"></div>
-    <div class="sec">Who manages the land</div>
-    <div class="land">
-      <div><span class="box" style="background:#FEE77F"></span>BLM</div>
-      <div><span class="box" style="background:#CDEBC5"></span>Forest Service</div>
-      <div><span class="box" style="background:#C7D2F0"></span>State</div>
-      <div><span class="box" style="background:#fff"></span>Private / other</div>
-    </div>
-    <div class="op"><span>Land shading</span><input id="op" type="range" min="0" max="100" value="55"></div>
-    <div class="sec">Map style</div>
-    <div class="ctl" style="margin-top:0">
+<div id="map" aria-label="Map from Bend to Eugene"></div>
+
+<section class="panel" id="panel">
+  <button class="grip" id="grip" aria-label="Expand or collapse the panel"></button>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="trees">Trees</button>
+    <button role="tab" aria-selected="false" data-tab="drive">Drive</button>
+    <button role="tab" aria-selected="false" data-tab="mapset">Map</button>
+  </div>
+
+  <div class="pane" id="trees">
+    <p class="hint">Tap a tree to show or hide where it grows. Outlines are rough forest types, not surveyed stands.</p>
+    <div id="treeList"></div>
+  </div>
+
+  <div class="pane" id="drive" hidden>
+    <div class="h">Cascade passes</div>
+    <div id="passList"></div>
+    <div class="h">Jump to</div>
+    <div class="towns" id="townList"></div>
+    <p class="fine">Tap anywhere on the map to get driving directions to that spot. Carry chains in winter; forest roads aren't plowed.</p>
+  </div>
+
+  <div class="pane" id="mapset" hidden>
+    <div class="h">Map style</div>
+    <div class="seg" id="seg">
       <button data-base="roads" class="on">Roads</button>
       <button data-base="topo">Topo</button>
       <button data-base="sat">Satellite</button>
     </div>
-    <label class="op"><input id="fsr" type="checkbox" checked style="flex:none;width:18px;height:18px"> Forest Service roads (zoom in)</label>
-    <div class="note">Tap anywhere on the map, or a tree zone, for driving directions there.</div>
-    <div class="note">Tree zones are approximate forest types, not surveyed data. Land layer from BLM; not a legal boundary. A permit is needed to cut a tree on Forest Service or BLM land.</div>
+    <label class="row" style="margin-top:8px"><input id="fsr" type="checkbox" checked> Forest Service roads (zoom in to see)</label>
+    <div class="h">Who manages the land</div>
+    <div class="land">
+      <div><span class="box" style="background:#FEE77F"></span>BLM</div>
+      <div><span class="box" style="background:#CDEBC5"></span>Forest Service</div>
+      <div><span class="box" style="background:#C7D2F0"></span>State</div>
+      <div><span class="box" style="background:#fff"></span>Private or other</div>
+    </div>
+    <label class="row"><span>Shading</span><input id="op" type="range" min="0" max="100" value="50" aria-label="Land shading"></label>
+    <p class="fine">You need a permit to cut a tree: a Christmas tree permit from the Deschutes or Willamette National Forest, or a BLM permit for BLM land. Land layer: BLM Surface Management Agency, not a legal boundary.</p>
+  </div>
+</section>
+
+<div class="modal" id="locModal" hidden>
+  <div class="mcard" role="dialog" aria-labelledby="locTitle">
+    <h2 id="locTitle">Use your location?</h2>
+    <div id="locBody"></div>
+    <div class="mbtns"><button id="locSkip">Not now</button><button id="locAllow" class="primary">Allow location</button></div>
   </div>
 </div>
 
@@ -107,7 +180,9 @@
 <script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
 <script>
 {
-  const map = L.map('map', {zoomControl: false}).setView([44.05, -121.5], 9);
+  const AREA = L.latLngBounds([43.45, -123.25], [44.6, -120.9]);
+  const map = L.map('map', {zoomControl: false, zoomSnap: 0.25, maxBounds: AREA.pad(0.6)});
+  map.fitBounds(AREA);
   L.control.zoom({position: 'topright'}).addTo(map);
   L.control.scale({imperial: true, metric: false, position: 'topright'}).addTo(map);
 
@@ -120,108 +195,141 @@
     L.tileLayer(esri('Reference/World_Boundaries_and_Places'), {maxZoom: 19})
   ]);
   const bases = {roads, topo, sat};
-
-  // Forest Service roads (USFS public data) — shows the gravel/dirt roads you'd drive to cut a tree
-  let fsRoads = null;
-  if (L.esri) {
-    fsRoads = L.esri.dynamicMapLayer({
-      url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer',
-      opacity: 0.9, minZoom: 10, attribution: 'Roads © USFS'
-    }).addTo(map);
-  }
   const sma = L.tileLayer('https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}',
-    {maxZoom: 19, maxNativeZoom: 16, opacity: 0.55, attribution: 'Land status © BLM'}).addTo(map);
+    {maxZoom: 19, maxNativeZoom: 16, opacity: 0.5, attribution: 'Land status © BLM'}).addTo(map);
+  let fsRoads = null;
+  if (L.esri) fsRoads = L.esri.dynamicMapLayer({url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer',
+    opacity: 0.9, minZoom: 10, attribution: 'Roads © USFS'}).addTo(map);
 
-  L.marker([44.0582, -121.3153]).addTo(map).bindPopup('<b>Downtown Bend</b>');
+  const dirLink = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}&travelmode=driving`;
 
+  // Tree zones — approximate forest types from Bend over the Cascades to Eugene
   const trees = [
-    {name: 'Douglas Fir', color: '#1565c0', where: 'Higher slopes west of Sisters',
+    {name: 'Douglas Fir', color: '#1565c0', where: 'All over the west Cascades, McKenzie River to Oakridge; patchy near Sisters',
      pro: 'Soft blue-green needles, sweet scent', con: 'Weak for heavy ornaments',
-     shape: [[44.56,-121.70],[44.46,-121.58],[44.32,-121.64],[44.18,-121.72],[44.18,-121.84],[44.46,-121.86]]},
-    {name: 'White Fir', color: '#5c6bc0', where: 'Mixed with Doug fir, Santiam Pass side',
+     shapes: [[[44.47,-122.80],[44.47,-122.02],[44.30,-121.93],[43.98,-122.02],[43.58,-122.12],[43.52,-122.75],[43.80,-122.92],[44.20,-122.90]],
+              [[44.56,-121.70],[44.46,-121.58],[44.32,-121.64],[44.20,-121.72],[44.22,-121.84],[44.46,-121.86]]]},
+    {name: 'White Fir', color: '#5c6bc0', where: 'East slope near Sisters and Santiam Pass',
      pro: 'Whiter needles, hint of citrus', con: 'Weak for heavy ornaments',
-     shape: [[44.50,-121.76],[44.40,-121.70],[44.26,-121.74],[44.22,-121.86],[44.42,-121.90]]},
-    {name: 'Incense Cedar', color: '#2e7d32', where: 'Camp Sherman / Metolius, Sisters',
+     shapes: [[[44.50,-121.76],[44.40,-121.68],[44.26,-121.72],[44.22,-121.84],[44.42,-121.88]]]},
+    {name: 'Noble Fir', extra: true, color: '#00838f', where: 'High west Cascades: Santiam, McKenzie and Willamette passes',
+     pro: 'Stiff, evenly spaced branches hold heavy ornaments', con: 'High, snowy roads to reach it',
+     shapes: [[[44.46,-122.10],[44.46,-121.94],[44.20,-121.90],[43.95,-121.98],[43.62,-122.02],[43.55,-122.18],[43.80,-122.12],[44.10,-122.05],[44.30,-122.08]]]},
+    {name: 'Grand Fir', extra: true, color: '#7b1fa2', where: 'Low foothills east of Eugene and Springfield',
+     pro: 'Glossy needles, strong citrus scent', con: 'Branches can be floppy',
+     shapes: [[[44.22,-122.98],[44.22,-122.70],[43.88,-122.68],[43.78,-122.95],[43.95,-123.02]]]},
+    {name: 'Incense Cedar', color: '#2e7d32', where: 'Metolius and Sisters; McKenzie valley; around Oakridge',
      pro: 'Aromatic, lasts longest, great wreaths', con: 'Less stately shape',
-     circle: [44.46, -121.63], r: 9000},
-    {name: 'Lodgepole Pine', color: '#c2185b', where: 'Sunriver, La Pine, near Mt. Bachelor',
+     circles: [[44.46, -121.63, 9000], [44.16, -122.33, 11000], [43.75, -122.45, 10000]]},
+    {name: 'Lodgepole Pine', color: '#c2185b', where: 'Sunriver, La Pine, Mt. Bachelor, Willamette Pass',
      pro: 'Pine scent, strong branches', con: 'Upward branches, "Charlie Brown" look',
-     shape: [[43.95,-121.66],[43.84,-121.46],[43.70,-121.40],[43.52,-121.45],[43.52,-121.78],[43.80,-121.80],[44.02,-121.78]]},
-    {name: 'Ponderosa Pine', color: '#e07b00', where: 'Shevlin Park, Tumalo, toward Sisters',
+     shapes: [[[43.95,-121.66],[43.84,-121.46],[43.70,-121.40],[43.50,-121.45],[43.50,-121.98],[43.65,-121.98],[43.80,-121.82],[44.02,-121.78]]]},
+    {name: 'Ponderosa Pine', color: '#e07b00', where: 'Shevlin Park, Tumalo, toward Sisters and Lava Butte',
      pro: 'Strong scent, sturdy branches', con: 'Upward branches, less classic look',
-     shape: [[44.36,-121.66],[44.34,-121.46],[44.10,-121.37],[43.92,-121.34],[43.84,-121.44],[44.00,-121.56],[44.20,-121.66]]},
+     shapes: [[[44.36,-121.66],[44.34,-121.46],[44.10,-121.37],[43.92,-121.34],[43.84,-121.44],[44.00,-121.56],[44.20,-121.66]]]},
   ];
-
-  const list = document.getElementById('trees');
+  const treeList = document.getElementById('treeList');
   trees.forEach(t => {
-    const style = {color: t.color, weight: 2.5, fillColor: t.color, fillOpacity: 0.2, dashArray: '7 5'};
-    const popup = `<b>${t.name}</b><br><span class="pro">✓ ${t.pro}</span><br><span class="con">✗ ${t.con}</span><br><small>${t.where}</small>`;
-    t.layer = (t.circle ? L.circle(t.circle, {...style, radius: t.r}) : L.polygon(t.shape, style))
-      .bindPopup(popup).bindTooltip(t.name, {sticky: true}).addTo(map);
-
+    const style = {color: t.color, weight: 2.5, fillColor: t.color, fillOpacity: 0.18, dashArray: '7 5'};
+    const parts = [...(t.shapes || []).map(s => L.polygon(s, style)), ...(t.circles || []).map(([a, b, r]) => L.circle([a, b], {...style, radius: r}))];
+    t.layer = L.featureGroup(parts).addTo(map);
+    t.layer.eachLayer(l => {
+      const c = l.getBounds().getCenter();
+      l.bindTooltip(t.name, {sticky: true}).bindPopup(`<b class="t">${t.name}</b><br><span class="pro">✓ ${t.pro}</span><br>
+        <span class="con">✗ ${t.con}</span><br><small>${t.where}</small><br><a href="${dirLink(c)}" target="_blank" rel="noopener">Driving directions</a>`);
+    });
     const b = document.createElement('button');
     b.className = 'tree';
-    b.innerHTML = `<span class="sw" style="border-color:${t.color};background:${t.color}33"></span>
-      <span><b>${t.name}</b><span class="where">${t.where}</span>
-      <div class="tags"><span class="pro">✓ ${t.pro}</span><br><span class="con">✗ ${t.con}</span></div></span>`;
+    b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = `<span class="sw" style="border-color:${t.color};background:${t.color}2e"></span>
+      <span><b>${t.name}${t.extra ? '<span class="tag">West side</span>' : ''}</b><span class="where">${t.where}</span>
+      <span class="pc"><span class="pro">✓ ${t.pro}</span><br><span class="con">✗ ${t.con}</span></span></span><span class="eye">Shown</span>`;
     b.addEventListener('click', () => {
-      if (map.hasLayer(t.layer)) { map.removeLayer(t.layer); b.classList.add('off'); }
-      else { t.layer.addTo(map); b.classList.remove('off'); map.fitBounds(t.layer.getBounds(), {padding: [40, 40]}); }
+      const on = !map.hasLayer(t.layer);
+      on ? t.layer.addTo(map) : map.removeLayer(t.layer);
+      b.classList.toggle('off', !on);
+      b.setAttribute('aria-pressed', String(on));
+      b.querySelector('.eye').textContent = on ? 'Shown' : 'Hidden';
+      if (on) map.fitBounds(t.layer.getBounds(), {padding: [30, 30]});
     });
-    list.appendChild(b);
+    treeList.appendChild(b);
   });
 
-  L.polygon([[44.15,-121.20],[44.15,-120.80],[43.80,-120.80],[43.80,-121.20]],
-    {color: '#6d4c41', weight: 1, fillOpacity: 0.05, dashArray: '2 6'})
-    .bindPopup('<b>East of Bend</b><br>Mostly BLM land with juniper and sagebrush — few Christmas-tree species here.')
-    .addTo(map);
+  L.polygon([[44.15,-121.20],[44.15,-120.90],[43.80,-120.90],[43.80,-121.20]], {color: '#6d4c41', weight: 1, fillOpacity: 0.04, dashArray: '2 6'})
+    .bindPopup('<b class="t">East of Bend</b><br>Mostly BLM juniper and sagebrush, with few Christmas-tree species.').addTo(map);
 
-  const sheet = document.getElementById('sheet');
-  document.getElementById('toggle').addEventListener('click', () => sheet.classList.toggle('closed'));
-  if (window.innerWidth < 600) sheet.classList.add('closed');
+  // Towns and passes
+  const towns = [['Bend', 44.0582, -121.3153], ['Sisters', 44.2910, -121.5492], ['Sunriver', 43.8840, -121.4386],
+    ['McKenzie Bridge', 44.1751, -122.1606], ['Oakridge', 43.7465, -122.4617], ['Eugene', 44.0521, -123.0868]];
+  const townList = document.getElementById('townList');
+  towns.forEach(([n, a, b]) => {
+    L.circleMarker([a, b], {radius: 5, color: '#fff', weight: 2, fillColor: '#22201c', fillOpacity: 1})
+      .bindTooltip(n, {permanent: true, direction: 'right', className: 'town-lbl', offset: [6, 0]})
+      .bindPopup(`<b class="t">${n}</b><br><a href="${dirLink(L.latLng(a, b))}" target="_blank" rel="noopener">Driving directions</a>`).addTo(map);
+    const btn = document.createElement('button');
+    btn.textContent = n;
+    btn.addEventListener('click', () => { map.setView([a, b], 12); peek(); });
+    townList.appendChild(btn);
+  });
 
-  document.getElementById('op').addEventListener('input', e => sma.setOpacity(e.target.value / 100));
+  const passes = [
+    {name: 'Santiam Pass', road: 'US 20 · 4,817 ft', at: [44.4246, -121.8601], note: 'Main winter route from Sisters toward Salem and the McKenzie via OR 126.'},
+    {name: 'McKenzie Pass', road: 'OR 242 · 5,325 ft', at: [44.2600, -121.8100], note: 'Closed to cars in winter, usually November to June.', warn: true},
+    {name: 'Willamette Pass', road: 'OR 58 · 5,128 ft', at: [43.6018, -122.0379], note: 'Southern route to Oakridge and Eugene, via US 97 and OR 58.'},
+  ];
+  const passList = document.getElementById('passList');
+  passes.forEach(p => {
+    L.marker(p.at, {title: p.name, icon: L.divIcon({className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+      html: `<div style="width:26px;height:26px;border-radius:6px;background:${p.warn ? '#a3323d' : '#22201c'};color:#fff;display:grid;place-items:center;font:700 13px Public Sans,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">▲</div>`})})
+      .bindPopup(`<b class="t">${p.name}</b><br>${p.road}<br>${p.note}<br><a href="https://www.tripcheck.com" target="_blank" rel="noopener">Road conditions on TripCheck</a>`).addTo(map);
+    const d = document.createElement('div');
+    d.className = 'pass';
+    d.innerHTML = `<b>${p.name} <span style="font-weight:400;color:var(--muted)">${p.road}</span></b>
+      <p class="${p.warn ? 'warn' : ''}">${p.note}</p>
+      <div class="links"><button data-go>Show on map</button><a href="https://www.tripcheck.com" target="_blank" rel="noopener">TripCheck</a>
+      <a href="${dirLink(L.latLng(p.at[0], p.at[1]))}" target="_blank" rel="noopener">Directions</a></div>`;
+    d.querySelector('[data-go]').addEventListener('click', () => { map.setView(p.at, 12); peek(); });
+    passList.appendChild(d);
+  });
 
-  // Base map switching
-  const baseBtns = document.querySelectorAll('[data-base]');
-  baseBtns.forEach(b => b.addEventListener('click', () => {
+
+  // Panel: tabs and bottom-sheet size
+  const panel = document.getElementById('panel');
+  const peek = () => { if (innerWidth < 900) panel.classList.add('peek'); };
+  document.getElementById('grip').addEventListener('click', () => panel.classList.toggle('peek'));
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== b.dataset.tab; });
+    panel.classList.remove('peek');
+  }));
+  if (innerWidth < 900) panel.classList.add('peek');
+  const home = () => map.fitBounds(AREA, {paddingTopLeft: [10, 10], paddingBottomRight: [10, innerWidth < 900 ? 120 : 10]});
+  map.invalidateSize(); home();
+  addEventListener('load', () => { map.invalidateSize(); home(); });
+
+  // Map settings
+  const segBtns = document.querySelectorAll('#seg button');
+  segBtns.forEach(b => b.addEventListener('click', () => {
     Object.values(bases).forEach(l => map.removeLayer(l));
     bases[b.dataset.base].addTo(map);
-    baseBtns.forEach(x => x.classList.toggle('on', x === b));
+    segBtns.forEach(x => x.classList.toggle('on', x === b));
     sma.bringToFront();
   }));
-  document.getElementById('fsr').addEventListener('change', e => {
-    if (!fsRoads) return;
-    e.target.checked ? fsRoads.addTo(map) : map.removeLayer(fsRoads);
-  });
+  document.getElementById('op').addEventListener('input', e => sma.setOpacity(e.target.value / 100));
+  document.getElementById('fsr').addEventListener('change', e => { if (fsRoads) e.target.checked ? fsRoads.addTo(map) : map.removeLayer(fsRoads); });
 
-  // Directions to any tapped point
-  const dirLink = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}&travelmode=driving`;
+  // Tap the map for directions
+  let meLL = null;
   map.on('click', e => {
-    L.popup().setLatLng(e.latlng).setContent(
-      `<b>This spot</b><br>${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}` +
-      (meLL ? `<br>${(map.distance(meLL, e.latlng) / 1609.34).toFixed(1)} mi from you (straight line)` : '') +
-      `<br><a href="${dirLink(e.latlng)}" target="_blank" rel="noopener">🚗 Driving directions</a>`).openOn(map);
+    L.popup().setLatLng(e.latlng).setContent(`<b class="t">This spot</b><br>${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}` +
+      (meLL ? `<br>${(map.distance(meLL, e.latlng) / 1609.34).toFixed(1)} mi from you in a straight line` : '') +
+      `<br><a href="${dirLink(e.latlng)}" target="_blank" rel="noopener">Driving directions</a>`).openOn(map);
   });
-  trees.forEach(t => t.layer.on('popupopen', ev => {
-    const c = t.layer.getBounds().getCenter();
-    const html = ev.popup.getContent();
-    if (!html.includes('Driving')) ev.popup.setContent(html + `<br><a href="${dirLink(c)}" target="_blank" rel="noopener">🚗 Driving directions</a>`);
-  }));
 
-  // Live GPS location
-  let meLL = null, meDot = null, meAcc = null, watchId = null, follow = true;
+  // Live location
+  let meDot = null, meAcc = null, watchId = null, follow = true;
   const gps = document.getElementById('gps'), gpsTxt = document.getElementById('gpsTxt');
   const setGps = (txt, cls) => { gpsTxt.textContent = txt; gps.className = 'gps ' + (cls || ''); };
-
-  function startGps() {
-    if (!('geolocation' in navigator)) return setGps('Location not supported', 'err');
-    if (!window.isSecureContext) setGps('Open from a https link or your browser for GPS', 'err');
-    setGps('Finding you…', 'wait');
-    follow = true;
-    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    watchId = navigator.geolocation.watchPosition(onPos, e => { onErr(e); if (e.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; showModal(window.isSecureContext ? 'blocked' : 'insecure'); } },{enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
-  }
   function onPos(p) {
     const {latitude, longitude, accuracy, speed} = p.coords;
     meLL = L.latLng(latitude, longitude);
@@ -229,52 +337,56 @@
       meAcc = L.circle(meLL, {radius: accuracy, color: '#1976d2', weight: 1, fillOpacity: 0.12, interactive: false}).addTo(map);
       meDot = L.circleMarker(meLL, {radius: 9, color: '#fff', weight: 3, fillColor: '#1976d2', fillOpacity: 1}).addTo(map).bindPopup('You are here');
     } else { meDot.setLatLng(meLL); meAcc.setLatLng(meLL).setRadius(accuracy); }
-    if (follow) map.setView(meLL, Math.max(map.getZoom(), 14));
+    if (follow) map.setView(meLL, Math.max(map.getZoom(), 13));
     const mph = speed != null && speed > 0.5 ? ` · ${Math.round(speed * 2.237)} mph` : '';
     setGps(`±${Math.round(accuracy * 3.281)} ft${mph}`, accuracy > 500 ? 'wait' : 'ok');
   }
   function onErr(e) {
-    const msg = {1: 'Location blocked — allow it in browser settings', 2: 'No GPS signal yet', 3: 'GPS timed out — tap to retry'}[e.code] || 'Location error';
-    setGps(msg, 'err');
+    setGps({1: 'Location blocked', 2: 'No GPS signal yet', 3: 'GPS timed out'}[e.code] || 'Location error', 'err');
+    if (e.code === 1) { if (watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; showModal(window.isSecureContext ? 'blocked' : 'insecure'); }
+  }
+  function startGps() {
+    setGps('Finding you…', 'wait');
+    follow = true;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(onPos, onErr, {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
   }
   map.on('dragstart', () => { follow = false; });
 
-  // Location permission popup — the browser only shows its own prompt after a tap
   const modal = document.getElementById('locModal'), mBody = document.getElementById('locBody'),
         mAllow = document.getElementById('locAllow'), mSkip = document.getElementById('locSkip');
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const blockedHelp = isIOS
-    ? '<ol><li>Open the iPhone <b>Settings</b> app → <b>Privacy &amp; Security</b> → <b>Location Services</b> → make sure it’s on, and set <b>Safari Websites</b> to <b>While Using</b>.</li><li>In Safari, tap <b>aA</b> in the address bar → <b>Website Settings</b> → <b>Location: Allow</b>.</li><li>Reload this page.</li></ol>'
-    : '<ol><li>Tap the <b>ⓘ / lock icon</b> left of the address bar → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li><li>Make sure phone Location is on (swipe down → Location).</li><li>Reload this page.</li></ol>';
-  const insecureHelp = 'Your browser only shares GPS with pages opened from a secure (https) address. A file opened from Downloads or a file viewer is often blocked. Open the file in <b>Chrome</b> or <b>Safari</b> directly. If it’s still blocked, the page needs to be hosted online at an https link.';
+    ? '<ol><li>Open <b>Settings</b> → <b>Privacy &amp; Security</b> → <b>Location Services</b>, and set <b>Safari Websites</b> to <b>While Using</b>.</li><li>In Safari, tap <b>aA</b> → <b>Website Settings</b> → <b>Location: Allow</b>.</li><li>Reload this page.</li></ol>'
+    : '<ol><li>Tap the icon left of the address bar → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li><li>Make sure phone Location is on.</li><li>Reload this page.</li></ol>';
   function showModal(mode) {
-    mAllow.style.display = mode === 'ask' ? '' : 'none';
+    mAllow.hidden = mode !== 'ask';
     mSkip.textContent = mode === 'ask' ? 'Not now' : 'Close';
     mBody.innerHTML = mode === 'ask'
-      ? 'Show your live position on the map so you can see which tree zone and land you’re in? Your browser will ask next — tap <b>Allow</b>.'
-      : mode === 'insecure' ? insecureHelp
-      : '<b>Location is blocked for this page.</b> A page can’t re-ask once it’s blocked, so turn it back on:' + blockedHelp;
+      ? 'See your live position on the map, so you know which tree zone and land you’re in. Your browser will ask next; tap <b>Allow</b>.'
+      : mode === 'insecure' ? 'Location only works when this map is opened from its https web address, not from a downloaded file.'
+      : 'Location is blocked for this page, and the page can’t ask again. Turn it back on:' + blockedHelp;
     modal.hidden = false;
   }
   mSkip.addEventListener('click', () => { modal.hidden = true; });
   mAllow.addEventListener('click', () => {
     modal.hidden = true;
     setGps('Waiting for permission…', 'wait');
-    navigator.geolocation.getCurrentPosition(p => { onPos(p); startGps(); },
-      e => { onErr(e); if (e.code === 1) showModal(window.isSecureContext ? 'blocked' : 'insecure'); },
-      {enableHighAccuracy: true, timeout: 20000});
+    navigator.geolocation.getCurrentPosition(p => { onPos(p); startGps(); }, onErr, {enableHighAccuracy: true, timeout: 20000});
   });
-
   async function checkPermission() {
     if (!('geolocation' in navigator)) return setGps('Location not supported', 'err');
     let state = 'prompt';
     try { state = (await navigator.permissions.query({name: 'geolocation'})).state; } catch (_) {}
     if (state === 'granted') return startGps();
-    if (state === 'denied') { setGps('Location blocked — tap for help', 'err'); return showModal(window.isSecureContext ? 'blocked' : 'insecure'); }
-    setGps('Tap to turn on location');
+    if (state === 'denied') { setGps('Location blocked', 'err'); return showModal(window.isSecureContext ? 'blocked' : 'insecure'); }
+    setGps('Locate me');
     showModal('ask');
   }
-  gps.addEventListener('click', () => watchId !== null && meLL ? (follow = true, map.setView(meLL, Math.max(map.getZoom(), 14))) : checkPermission());
+  gps.addEventListener('click', () => {
+    if (watchId !== null && meLL) { follow = true; map.setView(meLL, Math.max(map.getZoom(), 13)); }
+    else checkPermission();
+  });
   checkPermission();
 }
 </script>
