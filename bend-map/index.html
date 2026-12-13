@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#8a1f2b">
 <title>Bend to Eugene Tree Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +90,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b7
 .land{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
 .land div{display:flex;align-items:center;gap:8px}
 .box{width:18px;height:12px;border:1px solid #8c857a;flex:none}
+.off-badge{font-size:12px;font-weight:700;background:#fff;color:var(--red);border-radius:4px;padding:3px 8px}
+.off-badge[hidden]{display:none}
+.links button.main{background:var(--red);border-color:var(--red);color:#fff}
+.links button:disabled{opacity:.5}
+.prog{height:8px;border-radius:4px;background:var(--mist);overflow:hidden;margin:4px 2px 8px}
+.prog[hidden]{display:none}
+#progBar{height:100%;width:0;background:var(--red);transition:width .2s}
 .fine{font-size:12px;color:var(--muted);margin:14px 2px 0}
 
 /* wide screens: panel attached to the left edge */
@@ -128,6 +137,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b7
 <body>
 <header class="bar">
   <h1>Christmas tree map</h1>
+  <span class="off-badge" id="offBadge" hidden>Offline</span>
   <button class="gps" id="gps" aria-label="Show my location"><span class="dot"></span><span id="gpsTxt">Locate me</span></button>
 </header>
 
@@ -155,6 +165,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b7
   </div>
 
   <div class="pane" id="mapset" hidden>
+    <div class="h">Use offline</div>
+    <p class="hint" id="offStatus">Save the Bend to Eugene map to this phone so it works with no signal. GPS still works offline.</p>
+    <div class="prog" id="prog" hidden><div id="progBar"></div></div>
+    <label class="row"><input id="offDetail" type="checkbox"> Extra street detail (bigger download)</label>
+    <label class="row"><input id="offTopo" type="checkbox"> Also save the Topo map</label>
+    <div class="links" style="margin-top:4px"><button id="offSave" class="main">Save map for offline</button><button id="offDel">Delete saved map</button></div>
     <div class="h">Map style</div>
     <div class="seg" id="seg">
       <button data-base="roads" class="on">Roads</button>
@@ -173,7 +189,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b7
       <div><span class="box" style="background:#fff"></span>Private or other</div>
     </div>
     <label class="row"><span>Shading</span><input id="op" type="range" min="0" max="100" value="50" aria-label="Land shading"></label>
-    <p class="fine">You need a permit to cut a tree: a Christmas tree permit from the Deschutes or Willamette National Forest, or a BLM permit for BLM land. Land layer: BLM Surface Management Agency, not a legal boundary.</p>
+    <p class="fine">Forest Service roads and official forest boundaries need a connection; the permit line, tree zones and saved map work offline. You need a permit to cut a tree: a Christmas tree permit from the Deschutes or Willamette National Forest, or a BLM permit for BLM land. Land layer: BLM Surface Management Agency, not a legal boundary.</p>
   </div>
 </section>
 
@@ -415,6 +431,85 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2b7
     else checkPermission();
   });
   checkPermission();
+
+  // ---- Offline ----
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const offBadge = document.getElementById('offBadge');
+  const netState = () => {
+    offBadge.hidden = navigator.onLine;
+    if (!navigator.onLine) { if (fsRoads) map.removeLayer(fsRoads); if (fsBounds) map.removeLayer(fsBounds); }
+  };
+  addEventListener('online', netState); addEventListener('offline', netState); netState();
+
+  const TILES = 'treemap-tiles-v1';
+  const BLM = 'https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}';
+  const offStatus = document.getElementById('offStatus'), prog = document.getElementById('prog'), progBar = document.getElementById('progBar');
+  const offSave = document.getElementById('offSave'), offDel = document.getElementById('offDel');
+  const offDetail = document.getElementById('offDetail'), offTopo = document.getElementById('offTopo');
+  const tx = (lng, z) => Math.floor((lng + 180) / 360 * 2 ** z);
+  const ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+  function tileList() {
+    const maxZ = offDetail.checked ? 13 : 12;
+    const temps = [esri('World_Street_Map'), BLM];
+    if (offTopo.checked) temps.push(esri('World_Topo_Map'));
+    const urls = [];
+    for (let z = 7; z <= maxZ; z++) {
+      const x0 = tx(AREA.getWest(), z), x1 = tx(AREA.getEast(), z), y0 = ty(AREA.getNorth(), z), y1 = ty(AREA.getSouth(), z);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++)
+        temps.forEach(t => urls.push(t.replace('{z}', z).replace('{y}', y).replace('{x}', x)));
+    }
+    return urls;
+  }
+  const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+  let saving = false;
+  async function showSaved() {
+    if (saving) return;
+    if (!('caches' in window)) { offStatus.textContent = 'This browser can’t save maps for offline use.'; offSave.disabled = true; return; }
+    const keys = await (await caches.open(TILES)).keys();
+    const est = tileList().length;
+    offStatus.textContent = keys.length
+      ? `Saved: ${keys.length} map tiles on this phone. Saving again adds anything missing (about ${est} tiles for the options below).`
+      : `Save the Bend to Eugene map to this phone so it works with no signal (about ${est} tiles, roughly ${Math.round(est * 0.02)} MB). GPS still works offline.`;
+  }
+  offDetail.addEventListener('change', showSaved); offTopo.addEventListener('change', showSaved);
+
+  offSave.addEventListener('click', async () => {
+    if (!navigator.onLine) { offStatus.textContent = 'You’re offline. Connect to Wi-Fi or data to save the map.'; return; }
+    saving = true; offSave.disabled = true; offDel.disabled = true; prog.hidden = false;
+    try { await navigator.storage?.persist?.(); } catch (_) {}
+    const cache = await caches.open(TILES);
+    const urls = tileList();
+    let done = 0, bytes = 0, failed = 0, i = 0;
+    async function worker() {
+      while (i < urls.length) {
+        const u = urls[i++];
+        try {
+          if (!(await cache.match(u))) {
+            const res = await fetch(u, {mode: 'cors'});
+            if (!res.ok) throw 0;
+            bytes += (await res.clone().blob()).size;
+            await cache.put(u, res);
+          }
+        } catch (_) { failed++; }
+        done++;
+        if (done % 10 === 0 || done === urls.length) {
+          progBar.style.width = (done / urls.length * 100) + '%';
+          offStatus.textContent = `Saving map… ${done} of ${urls.length} tiles (${mb(bytes)})`;
+        }
+      }
+    }
+    await Promise.all(Array.from({length: 6}, worker));
+    saving = false; offSave.disabled = false; offDel.disabled = false;
+    offStatus.textContent = failed
+      ? `Saved ${urls.length - failed} of ${urls.length} tiles. ${failed} couldn’t download; tap Save again to retry.`
+      : `Map saved for offline (${mb(bytes)} new). It now works with no signal; zoom in past the saved detail and it stays blurry until you’re back online.`;
+  });
+  offDel.addEventListener('click', async () => {
+    await caches.delete(TILES);
+    prog.hidden = true; progBar.style.width = '0';
+    showSaved();
+  });
+  showSaved();
 }
 </script>
 </body>
